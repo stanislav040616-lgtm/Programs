@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>🚀 Марсианский Форпост — стратегия выживания</title>
+    <style>
+        /* ============================================================
+           ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ И СБРОС
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        :root {
+            --bg-primary: #0b0e1a;
+            --bg-panel: rgba(18, 25, 45, 0.88);
+            --border-glow: rgba(100, 180, 255, 0.2);
+            --text-main: #e8f0ff;
+            --text-dim: #8a9bb5;
+            --accent-gold: #f5c542;
+            --accent-cyan: #4dd0e1;
+            --accent-purple: #b388ff;
+            --shadow-heavy: 0 20px 60px rgba(0, 0, 0, 0.8);
+            --radius-card: 20px;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background-image: radial-gradient(ellipse at 30% 30%, #1a2a4a 0%, #0b0e1a 80%);
+            transition: background 0.8s ease;
+            position: relative;
+            overflow-x: hidden;
+        }
+        /* Звёздный фон (CSS-частицы) */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(2px 2px at 10% 20%, #fff, transparent),
+                radial-gradient(2px 2px at 30% 70%, #fff, transparent),
+                radial-gradient(1px 1px at 50% 10%, #fff, transparent),
+                radial-gradient(1px 1px at 70% 40%, #fff, transparent),
+                radial-gradient(2px 2px at 90% 80%, #fff, transparent),
+                radial-gradient(1px 1px at 15% 90%, #fff, transparent),
+                radial-gradient(1px 1px at 85% 15%, #fff, transparent),
+                radial-gradient(2px 2px at 45% 55%, #fff, transparent);
+            background-size: 200px 200px;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #app {
+            position: relative;
+            z-index: 1;
+            max-width: 1300px;
+            width: 100%;
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border-radius: var(--radius-card);
+            padding: 20px 24px 24px;
+            box-shadow: var(--shadow-heavy), 0 0 0 1px rgba(100, 180, 255, 0.1);
+            border: 1px solid rgba(100, 180, 255, 0.08);
+            transition: background 0.6s, border-color 0.6s;
+        }
+
+        /* ============================================================
+           ШАПКА РЕСУРСОВ
+           ============================================================ */
+        #resources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            padding: 10px 16px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 40px;
+            margin-bottom: 18px;
+            border: 1px solid rgba(100, 180, 255, 0.08);
+            justify-content: center;
+            align-items: center;
+        }
+        .res-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            padding: 4px 14px 4px 10px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, 0.25);
+            transition: all 0.2s;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        .res-item:hover {
+            border-color: var(--border-glow);
+            transform: scale(1.02);
+            background: rgba(50, 80, 140, 0.2);
+        }
+        .res-item .icon { font-size: 22px; line-height: 1; }
+        .res-item .val { min-width: 40px; text-align: right; color: #fff; }
+        .res-item .max { color: var(--text-dim); font-size: 12px; font-weight: 400; }
+        .res-item .bar-wrap {
+            width: 60px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-left: 4px;
+        }
+        .res-item .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.25s ease;
+        }
+        .bar-fill.oxygen { background: linear-gradient(90deg, #4dd0e1, #0097a7); }
+        .bar-fill.energy { background: linear-gradient(90deg, #f5c542, #f09b22); }
+        .bar-fill.water   { background: linear-gradient(90deg, #42a5f5, #1565c0); }
+        .bar-fill.metal   { background: linear-gradient(90deg, #bdbdbd, #757575); }
+        .bar-fill.science { background: linear-gradient(90deg, #b388ff, #7c4dff); }
+        .bar-fill.food    { background: linear-gradient(90deg, #66bb6a, #388e3c); }
+
+        #pop-counter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 4px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 30px;
+            border: 1px solid rgba(100, 180, 255, 0.1);
+            margin-left: 4px;
+        }
+        #pop-counter .pop-icon { font-size: 22px; }
+        #pop-counter .pop-max { color: var(--text-dim); font-weight: 400; font-size: 13px; }
+
+        /* Кнопки ускорения */
+        .speed-controls {
+            display: flex;
+            gap: 6px;
+            margin-left: 8px;
+        }
+        .speed-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-dim);
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .speed-btn.active {
+            background: rgba(100, 180, 255, 0.2);
+            border-color: var(--accent-cyan);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(100, 180, 255, 0.15);
+        }
+        .speed-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+        /* ============================================================
+           ОСНОВНАЯ СЕТКА + БОКОВАЯ ПАНЕЛЬ
+           ============================================================ */
+        #main {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        @media (min-width: 860px) {
+            #main { flex-direction: row; align-items: stretch; }
+            #grid-wrap { flex: 2; min-width: 0; }
+            #side-panel { flex: 1.3; min-width: 260px; max-width: 420px; }
+        }
+
+        #grid-wrap {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: var(--radius-card);
+            padding: 16px;
+            border: 1px solid rgba(100, 180, 255, 0.06);
+            position: relative;
+            transition: border-color 0.3s;
+        }
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            aspect-ratio: 5 / 5;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+        .cell {
+            background: rgba(30, 50, 80, 0.3);
+            border-radius: 16px;
+            aspect-ratio: 1/1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            border: 2px solid rgba(100, 180, 255, 0.05);
+            position: relative;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.3);
+            min-height: 60px;
+        }
+        .cell:hover {
+            border-color: rgba(100, 180, 255, 0.25);
+            background: rgba(50, 80, 140, 0.25);
+            transform: scale(1.03);
+            z-index: 2;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+        }
+        .cell.empty {
+            background: rgba(20, 35, 60, 0.2);
+            border-style: dashed;
+            border-color: rgba(100, 180, 255, 0.08);
+        }
+        .cell.empty:hover {
+            border-color: rgba(100, 180, 255, 0.3);
+            background: rgba(40, 70, 120, 0.2);
+        }
+        .cell .mod-icon { font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 12px rgba(0,0,0,0.5)); }
+        .cell .mod-level {
+            position: absolute;
+            bottom: 4px;
+            right: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 0 8px;
+            border-radius: 12px;
+            color: var(--accent-gold);
+            border: 1px solid rgba(245, 197, 66, 0.2);
+        }
+        .cell .mod-prod {
+            position: absolute;
+            top: 4px;
+            left: 6px;
+            font-size: 10px;
+            color: #80cbc4;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 0 6px;
+            border-radius: 8px;
+        }
+        .cell .mod-label {
+            font-size: 9px;
+            color: var(--text-dim);
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 0 8px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+        .cell .upgrade-hint {
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 0 10px;
+            border-radius: 12px;
+            color: var(--accent-cyan);
+            opacity: 0;
+            transition: 0.2s;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .cell:hover .upgrade-hint { opacity: 1; }
+        .cell.damaged {
+            border-color: #ef5350 !important;
+            box-shadow: inset 0 0 40px rgba(239, 83, 80, 0.2), 0 0 25px rgba(239, 83, 80, 0.1);
+        }
+        .cell.damaged .mod-icon { animation: damageShake 0.5s ease-in-out infinite alternate; }
+        @keyframes damageShake {
+            0% { transform: rotate(-4deg) scale(0.95); }
+            100% { transform: rotate(4deg) scale(1.05); }
+        }
+        /* Рабочие на модуле */
+        .cell .workers-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--accent-gold);
+        }
+
+        /* ============================================================
+           ПОСТРОЙКА (оверлей)
+           ============================================================ */
+        #build-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            border-radius: var(--radius-card);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            padding: 24px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #build-overlay.active { display: flex; }
+        #build-overlay .close-btn {
+            position: absolute;
+            top: 14px;
+            right: 22px;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-dim);
+            transition: 0.2s;
+            background: none;
+            border: none;
+        }
+        #build-overlay .close-btn:hover { color: #fff; transform: rotate(90deg); }
+        #build-overlay h3 {
+            font-size: 22px;
+            margin-bottom: 18px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+        .build-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            justify-content: center;
+        }
+        .build-opt {
+            background: rgba(30, 50, 80, 0.6);
+            border: 2px solid rgba(100, 180, 255, 0.1);
+            border-radius: 18px;
+            padding: 16px 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            min-width: 110px;
+            flex: 1 0 auto;
+            max-width: 150px;
+        }
+        .build-opt:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(50, 80, 140, 0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+        .build-opt .b-icon { font-size: 40px; display: block; }
+        .build-opt .b-name { font-size: 14px; font-weight: 600; margin: 6px 0 2px; }
+        .build-opt .b-cost { font-size: 11px; color: var(--text-dim); }
+        .build-opt.disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            filter: grayscale(0.7);
+        }
+        .build-opt.disabled:hover { transform: none; box-shadow: none; }
+
+        /* ============================================================
+           БОКОВАЯ ПАНЕЛЬ (вкладки)
+           ============================================================ */
+        #side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .panel-tabs {
+            display: flex;
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 40px;
+            padding: 4px;
+            border: 1px solid rgba(100, 180, 255, 0.06);
+        }
+        .panel-tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px 6px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: 0.2s;
+            border: none;
+            background: transparent;
+        }
+        .panel-tab.active {
+            background: rgba(100, 180, 255, 0.15);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(100, 180, 255, 0.05);
+        }
+        .panel-tab:hover { color: #fff; }
+        .panel-card {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: var(--radius-card);
+            padding: 16px 18px;
+            border: 1px solid rgba(100, 180, 255, 0.05);
+            min-height: 140px;
+            transition: 0.3s;
+        }
+        .panel-card h4 {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .panel-card .badge {
+            font-size: 11px;
+            background: rgba(100, 180, 255, 0.1);
+            padding: 0 12px;
+            border-radius: 20px;
+            color: var(--accent-cyan);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Статистика */
+        #stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 14px;
+            font-size: 13px;
+        }
+        #stats-grid .label { color: var(--text-dim); }
+        #stats-grid .value { text-align: right; font-weight: 600; }
+
+        /* Исследования */
+        .research-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.04);
+            gap: 8px;
+        }
+        .research-item:last-child { border-bottom: none; }
+        .research-item .r-info { flex: 1; }
+        .research-item .r-name { font-size: 13px; font-weight: 600; }
+        .research-item .r-desc { font-size: 11px; color: var(--text-dim); }
+        .research-item .r-status {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: 0.15s;
+            border: 1px solid transparent;
+        }
+        .research-item .r-status.available {
+            color: #81c784;
+            border-color: #81c78440;
+            background: rgba(129, 199, 132, 0.08);
+        }
+        .research-item .r-status.available:hover {
+            background: rgba(129, 199, 132, 0.2);
+            transform: scale(1.04);
+        }
+        .research-item .r-status.done {
+            color: #64b5f6;
+            border-color: #64b5f640;
+            cursor: default;
+        }
+        .research-item .r-status.locked {
+            color: var(--text-dim);
+            cursor: default;
+        }
+        .research-item .r-progress {
+            font-size: 11px;
+            color: var(--accent-cyan);
+        }
+
+        /* Колонисты */
+        .colonist-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.04);
+            font-size: 13px;
+        }
+        .colonist-item .c-name { color: var(--text-dim); }
+        .colonist-item .c-mood {
+            font-weight: 600;
+        }
+        .mood-happy { color: #81c784; }
+        .mood-neutral { color: #ffb74d; }
+        .mood-sad { color: #ef5350; }
+
+        /* События */
+        #event-log {
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        #event-log::-webkit-scrollbar { width: 3px; }
+        #event-log::-webkit-scrollbar-thumb { background: rgba(100, 180, 255, 0.2); border-radius: 10px; }
+        .ev {
+            padding: 6px 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            border-left: 3px solid var(--accent-cyan);
+            animation: fadeInEv 0.3s;
+        }
+        .ev.good { border-left-color: #81c784; }
+        .ev.bad { border-left-color: #ef5350; }
+        .ev.choice {
+            border-left-color: var(--accent-gold);
+            cursor: pointer;
+            background: rgba(245, 197, 66, 0.05);
+        }
+        .ev.choice:hover { background: rgba(245, 197, 66, 0.15); }
+        .ev .choice-options {
+            display: flex;
+            gap: 12px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .ev .choice-opt {
+            padding: 4px 14px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.1s;
+        }
+        .ev .choice-opt:hover { background: rgba(100, 180, 255, 0.2); }
+
+        @keyframes fadeInEv {
+            0% { opacity: 0; transform: translateY(-8px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Терраформинг-бар */
+        #terra-bar {
+            margin-top: 8px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        #terra-bar .fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #f5c542, #66bb6a, #4dd0e1);
+            transition: width 0.8s ease;
+        }
+
+        /* ============================================================
+           АДАПТИВНОСТЬ
+           ============================================================ */
+        @media (max-width: 700px) {
+            #app { padding: 12px 14px; }
+            #resources { gap: 4px 8px; padding: 6px 10px; font-size: 12px; }
+            .res-item { font-size: 12px; padding: 2px 8px; }
+            .res-item .bar-wrap { width: 30px; }
+            .res-item .icon { font-size: 16px; }
+            .res-item .val { min-width: 28px; }
+            #grid { gap: 6px; }
+            .cell { font-size: 24px; border-radius: 12px; min-height: 44px; }
+            .cell .mod-icon { font-size: 28px; }
+            .cell .mod-level { font-size: 9px; bottom: 2px; right: 4px; }
+            .cell .mod-prod { display: none; }
+            .cell .mod-label { font-size: 7px; }
+            .build-opt { padding: 10px; min-width: 70px; flex: 1 0 40%; }
+            .build-opt .b-icon { font-size: 30px; }
+            .panel-tab { font-size: 11px; padding: 6px 4px; }
+            .speed-controls { margin-left: 2px; }
+            .speed-btn { font-size: 11px; padding: 0 8px; }
+        }
+        @media (max-width: 420px) {
+            .res-item .bar-wrap { display: none; }
+            .res-item { padding: 2px 6px; font-size: 10px; }
+            #pop-counter { font-size: 13px; padding: 2px 10px; }
+        }
+
+        /* ============================================================
+           УТИЛИТЫ
+           ============================================================ */
+        .text-glow { text-shadow: 0 0 30px rgba(100, 180, 255, 0.15); }
+        .fade-in { animation: fadeIn 0.3s; }
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: scale(0.96); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .pulse { animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- ===== РЕСУРСЫ ===== -->
+        <header id="resources">
+            <div class="res-item res-click" data-res="oxygen">
+                <span class="icon">🫧</span>
+                <span class="val" id="r-oxygen">0</span>
+                <span class="max">/ <span id="r-oxygen-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill oxygen" id="r-oxygen-bar" style="width:0%"></div></div>
+            </div>
+            <div class="res-item res-click" data-res="energy">
+                <span class="icon">⚡</span>
+                <span class="val" id="r-energy">0</span>
+                <span class="max">/ <span id="r-energy-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill energy" id="r-energy-bar" style="width:0%"></div></div>
+            </div>
+            <div class="res-item res-click" data-res="water">
+                <span class="icon">💧</span>
+                <span class="val" id="r-water">0</span>
+                <span class="max">/ <span id="r-water-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill water" id="r-water-bar" style="width:0%"></div></div>
+            </div>
+            <div class="res-item res-click" data-res="metal">
+                <span class="icon">⛏️</span>
+                <span class="val" id="r-metal">0</span>
+                <span class="max">/ <span id="r-metal-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill metal" id="r-metal-bar" style="width:0%"></div></div>
+            </div>
+            <div class="res-item res-click" data-res="science">
+                <span class="icon">🔬</span>
+                <span class="val" id="r-science">0</span>
+                <span class="max">/ <span id="r-science-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill science" id="r-science-bar" style="width:0%"></div></div>
+            </div>
+            <div class="res-item res-click" data-res="food">
+                <span class="icon">🍔</span>
+                <span class="val" id="r-food">0</span>
+                <span class="max">/ <span id="r-food-max">100</span></span>
+                <div class="bar-wrap"><div class="bar-fill food" id="r-food-bar" style="width:0%"></div></div>
+            </div>
+            <div id="pop-counter">
+                <span class="pop-icon">👨‍🚀</span>
+                <span id="pop-count">0</span>
+                <span class="pop-max">/ <span id="pop-max">0</span></span>
+            </div>
+            <div class="speed-controls">
+                <button class="speed-btn" data-speed="1">1×</button>
+                <button class="speed-btn" data-speed="2">2×</button>
+                <button class="speed-btn" data-speed="5">5×</button>
+            </div>
+        </header>
+
+        <!-- ===== ОСНОВНАЯ ОБЛАСТЬ ===== -->
+        <div id="main">
+            <!-- СЕТКА -->
+            <div id="grid-wrap">
+                <div id="grid"></div>
+                <!-- Оверлей постройки -->
+                <div id="build-overlay">
+                    <button class="close-btn" id="build-close">✕</button>
+                    <h3>🏗️ Постройка модуля</h3>
+                    <div class="build-options" id="build-options"></div>
+                </div>
+            </div>
+
+            <!-- БОКОВАЯ ПАНЕЛЬ -->
+            <div id="side-panel">
+                <!-- Вкладки -->
+                <div class="panel-tabs">
+                    <button class="panel-tab active" data-tab="stats">📊 Обзор</button>
+                    <button class="panel-tab" data-tab="research">🔬 Наука</button>
+                    <button class="panel-tab" data-tab="colonists">👥 Колонисты</button>
+                    <button class="panel-tab" data-tab="events">📡 События</button>
+                </div>
+
+                <!-- Вкладка: Обзор -->
+                <div class="panel-card tab-content active" id="tab-stats">
+                    <h4>📊 Статистика <span class="badge" id="terra-label">🔴 Марс</span></h4>
+                    <div id="stats-grid">
+                        <span class="label">Колонисты</span>
+                        <span class="value" id="st-colonists">0</span>
+                        <span class="label">Модулей</span>
+                        <span class="value" id="st-modules">0</span>
+                        <span class="label">Доход металла</span>
+                        <span class="value" id="st-metal">+0/с</span>
+                        <span class="label">Доход энергии</span>
+                        <span class="value" id="st-energy">+0/с</span>
+                        <span class="label">Доход O₂</span>
+                        <span class="value" id="st-oxygen">+0/с</span>
+                        <span class="label">Доход науки</span>
+                        <span class="value" id="st-science">+0/с</span>
+                        <span class="label">Доход еды</span>
+                        <span class="value" id="st-food">+0/с</span>
+                    </div>
+                    <div id="terra-bar"><div class="fill" id="terra-fill"></div></div>
+                </div>
+
+                <!-- Вкладка: Исследования -->
+                <div class="panel-card tab-content" id="tab-research">
+                    <h4>🧪 Исследования</h4>
+                    <div id="research-list"></div>
+                </div>
+
+                <!-- Вкладка: Колонисты -->
+                <div class="panel-card tab-content" id="tab-colonists">
+                    <h4>👥 Управление колонистами</h4>
+                    <div id="colonist-list">
+                        <div style="color:var(--text-dim); font-size:13px;">Назначьте колонистов на модули (клик по модулю → "Назначить")</div>
+                    </div>
+                </div>
+
+                <!-- Вкладка: События -->
+                <div class="panel-card tab-content" id="tab-events">
+                    <h4>📡 Лента событий</h4>
+                    <div id="event-log"><div class="ev" style="color:var(--text-dim);">Ожидание событий...</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  МАРСИАНСКИЙ ФОРПОСТ — ПОЛНАЯ ВЕРСИЯ
+        //  (C) 2025, стратегия выживания на Марсе
+        // ================================================================
+
+        // -------------------- СОСТОЯНИЕ ИГРЫ ----------------------------
+        const G = {
+            resources: { oxygen: 25, energy: 35, water: 18, metal: 12, science: 0, food: 10 },
+            storage: { oxygen: 120, energy: 120, water: 120, metal: 120, science: 120, food: 120 },
+            grid: Array(25).fill(null),
+            population: 0,
+            maxPopulation: 0,
+            totalColonists: 0,
+            colonists: [], // массив объектов { id, mood, assignedTo: null }
+            research: {
+                drills: 0, energy: 0, biotech: 0, terraforming: 0, colonization: 0
+            },
+            researchProgress: {}, // { techKey: secondsLeft }
+            terraformingLevel: 0,
+            gameTime: 0,
+            tick: 0,
+            eventTimer: 45,
+            eventActive: null, // { type, timeLeft, data }
+            damagedCells: [],
+            speed: 1,
+            gameOver: false,
+            win: false,
+            // Константы
+            rates: { drill: 1.2, solar: 2.0, generator: 1.0, lab: 0.7, farm: 0.8 },
+            upgradeCostBase: 1.6,
+            livingPop: 8,
+            warehouseBonus: 40,
+            consumption: { oxygen: 0.018, water: 0.010, food: 0.015 },
+            eventCooldown: 120,
+            researchCosts: {
+                drills: 60,
+                energy: 80,
+                biotech: 100,
+                terraforming: 150,
+                colonization: 200
+            },
+            researchTimes: {
+                drills: 15,
+                energy: 18,
+                biotech: 22,
+                terraforming: 30,
+                colonization: 40
+            },
+            buildCosts: {
+                drill: { metal: 12, energy: 4 },
+                solar: { metal: 6, energy: 2 },
+                generator: { metal: 10, energy: 4 },
+                lab: { metal: 18, energy: 6, water: 3 },
+                living: { metal: 25, energy: 12, water: 6 },
+                warehouse: { metal: 12, energy: 6 },
+                farm: { metal: 15, energy: 8, water: 5 },
+                port: { metal: 80, energy: 50, science: 40, food: 30 }
+            },
+            // для быстрого доступа
+            nextColonistId: 0,
+        };
+
+        // Доп. структуры для исследований
+        const RESEARCH_TREE = {
+            drills: { label: 'Улучшенные буры', desc: 'Добыча металла ×2', icon: '⛏️', maxLevel: 1 },
+            energy: { label: 'Энергосбережение', desc: 'Затраты −20%, панели +30%', icon: '⚡', maxLevel: 1 },
+            biotech: { label: 'Биотехнологии', desc: 'Фермы +50%, потребление еды −20%', icon: '🌱', maxLevel: 1 },
+            terraforming: { label: 'Терраформинг', desc: 'Уровень ' + (G.terraformingLevel + 1) + '/4', icon: '🌍',
+            maxLevel: 4 },
+            colonization: { label: 'Колонизация', desc: 'Рост населения +50%, открывает Космопорт', icon: '🚀',
+            maxLevel: 1 }
+        };
+
+        // -------------------- DOM-РЕФЫ ----------------------------
+        const $ = id => document.getElementById(id);
+        const gridEl = $('grid');
+        const buildOverlay = $('build-overlay');
+        const buildOptions = $('build-options');
+        const buildClose = $('build-close');
+        const eventLog = $('event-log');
+
+        const resMap = {
+            oxygen: { el: $('r-oxygen'), max: $('r-oxygen-max'), bar: $('r-oxygen-bar') },
+            energy: { el: $('r-energy'), max: $('r-energy-max'), bar: $('r-energy-bar') },
+            water: { el: $('r-water'), max: $('r-water-max'), bar: $('r-water-bar') },
+            metal: { el: $('r-metal'), max: $('r-metal-max'), bar: $('r-metal-bar') },
+            science: { el: $('r-science'), max: $('r-science-max'), bar: $('r-science-bar') },
+            food: { el: $('r-food'), max: $('r-food-max'), bar: $('r-food-bar') },
+        };
+
+        // -------------------- ХЕЛПЕРЫ ----------------------------
+        function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+        function rand(min, max) { return Math.random() * (max - min) + min; }
+
+        function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+        function formatNum(n) {
+            if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+            return Math.floor(n).toString();
+        }
+
+        function getBuildCost(type) {
+            const c = G.buildCosts[type];
+            if (!c) return {};
+            const base = G.research.energy ? 0.8 : 1;
+            const result = {};
+            for (const k in c) {
+                result[k] = Math.ceil(c[k] * base);
+            }
+            return result;
+        }
+
+        function getUpgradeCost(type, level) {
+            const baseCost = G.buildCosts[type];
+            if (!baseCost) return {};
+            const mult = Math.pow(G.upgradeCostBase, level - 1);
+            const result = {};
+            for (const k in baseCost) {
+                let val = Math.ceil(baseCost[k] * mult * 0.6);
+                if (G.research.energy && (k === 'energy' || k === 'water')) val = Math.ceil(val * 0.8);
+                result[k] = Math.max(1, val);
+            }
+            return result;
+        }
+
+        function getProduction(type, level) {
+            const base = G.rates[type] || 0;
+            const mult = 1 + (level - 1) * 0.4;
+            let val = base * mult;
+            if (type === 'drill' && G.research.drills) val *= 2;
+            if (type === 'solar' && G.research.energy) val *= 1.3;
+            if (type === 'farm' && G.research.biotech) val *= 1.5;
+            if (type === 'lab' && G.research.colonization) val *= 1.2;
+            return val;
+        }
+
+        function getModuleLabel(type) {
+            const map = {
+                drill: 'Бур',
+                solar: 'Панель',
+                generator: 'Генератор',
+                lab: 'Лаборатория',
+                living: 'Жилой блок',
+                warehouse: 'Склад',
+                farm: 'Ферма',
+                port: 'Космопорт'
+            };
+            return map[type] || type;
+        }
+
+        function getModuleIcon(type) {
+            const map = {
+                drill: '⛏️',
+                solar: '☀️',
+                generator: '💨',
+                lab: '🧪',
+                living: '🏠',
+                warehouse: '📦',
+                farm: '🌾',
+                port: '🚀'
+            };
+            return map[type] || '❓';
+        }
+
+        function canAfford(cost) {
+            for (const k in cost) {
+                if ((G.resources[k] || 0) < cost[k]) return false;
+            }
+            return true;
+        }
+
+        function spendResources(cost) {
+            for (const k in cost) {
+                G.resources[k] = (G.resources[k] || 0) - cost[k];
+                if (G.resources[k] < 0) G.resources[k] = 0;
+            }
+        }
+
+        function addResource(type, amount) {
+            const max = G.storage[type] || 9999;
+            G.resources[type] = (G.resources[type] || 0) + amount;
+            if (G.resources[type] > max) G.resources[type] = max;
+            if (G.resources[type] < 0) G.resources[type] = 0;
+        }
+
+        function getCellIndex(row, col) { return row * 5 + col; }
+
+        function isCellEmpty(index) { return G.grid[index] === null; }
+
+        // -------------------- СОХРАНЕНИЕ / ЗАГРУЗКА --------------------
+        function saveGame() {
+            try {
+                const data = {
+                    resources: G.resources,
+                    storage: G.storage,
+                    grid: G.grid,
+                    population: G.population,
+                    maxPopulation: G.maxPopulation,
+                    totalColonists: G.totalColonists,
+                    colonists: G.colonists,
+                    research: G.research,
+                    researchProgress: G.researchProgress,
+                    terraformingLevel: G.terraformingLevel,
+                    gameTime: G.gameTime,
+                    tick: G.tick,
+                    eventTimer: G.eventTimer,
+                    eventActive: G.eventActive,
+                    damagedCells: G.damagedCells,
+                    nextColonistId: G.nextColonistId,
+                };
+                localStorage.setItem('mars_forpost_save_v2', JSON.stringify(data));
+            } catch (e) {}
+        }
+
+        function loadGame() {
+            try {
+                const raw = localStorage.getItem('mars_forpost_save_v2');
+                if (!raw) return false;
+                const data = JSON.parse(raw);
+                Object.assign(G.resources, data.resources || {});
+                Object.assign(G.storage, data.storage || {});
+                G.grid = data.grid || Array(25).fill(null);
+                G.population = data.population || 0;
+                G.maxPopulation = data.maxPopulation || 0;
+                G.totalColonists = data.totalColonists || 0;
+                G.colonists = data.colonists || [];
+                if (data.research) Object.assign(G.research, data.research);
+                G.researchProgress = data.researchProgress || {};
+                G.terraformingLevel = data.terraformingLevel || 0;
+                G.gameTime = data.gameTime || 0;
+                G.tick = data.tick || 0;
+                G.eventTimer = data.eventTimer || 45;
+                G.eventActive = data.eventActive || null;
+                G.damagedCells = data.damagedCells || [];
+                G.nextColonistId = data.nextColonistId || 0;
+                // восстановить повреждённые ячейки
+                for (const idx of G.damagedCells) {
+                    if (G.grid[idx]) G.grid[idx].damaged = true;
+                }
+                return true;
+            } catch (e) { return false; }
+        }
+
+        // -------------------- ОСНОВНАЯ ЛОГИКА --------------------
+        function buildModule(index, type) {
+            if (!isCellEmpty(index)) return false;
+            const cost = getBuildCost(type);
+            if (!canAfford(cost)) return false;
+            spendResources(cost);
+            G.grid[index] = { type, level: 1, damaged: false, workers: [] };
+            if (type === 'living') {
+                G.maxPopulation += G.livingPop;
+                // добавить новых колонистов
+                const newCount = Math.min(G.livingPop, G.maxPopulation - G.population);
+                for (let i = 0; i < newCount; i++) {
+                    G.colonists.push({
+                        id: G.nextColonistId++,
+                        mood: 0.7 + rand(0, 0.3),
+                        assignedTo: null
+                    });
+                }
+                G.population = Math.min(G.population + newCount, G.maxPopulation);
+            }
+            if (type === 'warehouse') {
+                const bonus = G.warehouseBonus;
+                for (const k in G.storage) {
+                    G.storage[k] = (G.storage[k] || 100) + bonus;
+                }
+                for (const k in G.storage) {
+                    if (G.resources[k] > G.storage[k]) G.resources[k] = G.storage[k];
+                }
+            }
+            if (type === 'port') {
+                // победа!
+                G.win = true;
+                addEventLog('🏆 ПОБЕДА! Космопорт построен! Марс колонизирован!', 'good');
+            }
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        function upgradeModule(index) {
+            const cell = G.grid[index];
+            if (!cell) return false;
+            if (cell.damaged) return repairModule(index);
+            if (cell.type === 'port') return false; // космопорт не улучшается
+            const cost = getUpgradeCost(cell.type, cell.level);
+            if (!canAfford(cost)) return false;
+            spendResources(cost);
+            cell.level += 1;
+            if (cell.type === 'living') {
+                G.maxPopulation += G.livingPop;
+                // прирост колонистов
+                const newCount = Math.min(G.livingPop, G.maxPopulation - G.population);
+                for (let i = 0; i < newCount; i++) {
+                    G.colonists.push({
+                        id: G.nextColonistId++,
+                        mood: 0.7 + rand(0, 0.3),
+                        assignedTo: null
+                    });
+                }
+                G.population = Math.min(G.population + newCount, G.maxPopulation);
+            }
+            if (cell.type === 'warehouse') {
+                const bonus = G.warehouseBonus;
+                for (const k in G.storage) {
+                    G.storage[k] += bonus;
+                }
+                for (const k in G.storage) {
+                    if (G.resources[k] > G.storage[k]) G.resources[k] = G.storage[k];
+                }
+            }
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        function repairModule(index) {
+            const cell = G.grid[index];
+            if (!cell || !cell.damaged) return false;
+            const cost = { metal: 6 + cell.level * 2, energy: 4 + cell.level };
+            if (!canAfford(cost)) return false;
+            spendResources(cost);
+            cell.damaged = false;
+            const idx = G.damagedCells.indexOf(index);
+            if (idx > -1) G.damagedCells.splice(idx, 1);
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        function damageModule(index) {
+            const cell = G.grid[index];
+            if (!cell || cell.damaged) return;
+            cell.damaged = true;
+            if (!G.damagedCells.includes(index)) G.damagedCells.push(index);
+            updateUI();
+        }
+
+        // Назначить колониста на модуль
+        function assignColonist(colonistId, cellIndex) {
+            const colonist = G.colonists.find(c => c.id === colonistId);
+            if (!colonist) return false;
+            const cell = G.grid[cellIndex];
+            if (!cell || cell.damaged) return false;
+            // убрать с предыдущего места
+            if (colonist.assignedTo !== null) {
+                const prev = G.grid[colonist.assignedTo];
+                if (prev) {
+                    prev.workers = prev.workers.filter(id => id !== colonistId);
+                }
+            }
+            colonist.assignedTo = cellIndex;
+            if (!cell.workers) cell.workers = [];
+            if (!cell.workers.includes(colonistId)) cell.workers.push(colonistId);
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        function unassignColonist(colonistId) {
+            const colonist = G.colonists.find(c => c.id === colonistId);
+            if (!colonist || colonist.assignedTo === null) return false;
+            const cell = G.grid[colonist.assignedTo];
+            if (cell) {
+                cell.workers = cell.workers.filter(id => id !== colonistId);
+            }
+            colonist.assignedTo = null;
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        // -------------------- ИССЛЕДОВАНИЯ --------------------
+        function startResearch(techKey) {
+            if (G.research[techKey] >= RESEARCH_TREE[techKey].maxLevel) return false;
+            if (G.researchProgress[techKey]) return false; // уже идёт
+            const cost = G.researchCosts[techKey] * (G.research[techKey] + 1);
+            if (G.resources.science < cost) return false;
+            G.resources.science -= cost;
+            G.researchProgress[techKey] = G.researchTimes[techKey];
+            updateUI();
+            saveGame();
+            return true;
+        }
+
+        function completeResearch(techKey) {
+            G.research[techKey] = (G.research[techKey] || 0) + 1;
+            delete G.researchProgress[techKey];
+            if (techKey === 'terraforming') {
+                G.terraformingLevel = Math.min(4, G.terraformingLevel + 1);
+                applyTerraforming(G.terraformingLevel);
+            }
+            addEventLog('🔬 Исследование "' + RESEARCH_TREE[techKey].label + '" завершено!', 'good');
+            updateUI();
+            saveGame();
+        }
+
+        function applyTerraforming(level) {
+            const body = document.body;
+            body.classList.remove('terra-1', 'terra-2', 'terra-3', 'terra-4');
+            if (level >= 1) body.classList.add('terra-1');
+            if (level >= 2) body.classList.add('terra-2');
+            if (level >= 3) body.classList.add('terra-3');
+            if (level >= 4) body.classList.add('terra-4');
+            const labels = ['🔴 Марс', '🟠 Пустыня', '🟢 Саванна', '🌿 Земля', '🌍 Рай'];
+            $('terra-label').textContent = labels[level] || labels[0];
+            const colors = [
+                'radial-gradient(ellipse at 30% 40%, #1a2a4a 0%, #0b0e1a 80%)',
+                'radial-gradient(ellipse at 30% 40%, #4a3a1a 0%, #1a1a0e 80%)',
+                'radial-gradient(ellipse at 30% 40%, #1a4a2a 0%, #0a1a0e 80%)',
+                'radial-gradient(ellipse at 30% 40%, #1a5a3a 0%, #0a1a1a 80%)',
+                'radial-gradient(ellipse at 30% 40%, #1a5a5a 0%, #0a1a2a 80%)',
+            ];
+            document.body.style.background = colors[level] || colors[0];
+            // обновить фон приложения
+            const app = document.getElementById('app');
+            app.style.borderColor = ['rgba(100,180,255,0.1)', 'rgba(200,160,80,0.2)', 'rgba(80,200,120,0.2)',
+                'rgba(80,220,160,0.25)', 'rgba(80,220,220,0.3)'
+            ][level] || 'rgba(100,180,255,0.1)';
+        }
+
+        // -------------------- ТИК --------------------
+        function gameTick() {
+            if (G.gameOver) return;
+            const steps = G.speed;
+            for (let s = 0; s < steps; s++) {
+                G.tick++;
+                G.gameTime += 1;
+
+                // ---- Пассивное производство ----
+                let metalInc = 0,
+                    energyInc = 0,
+                    oxygenInc = 0,
+                    scienceInc = 0,
+                    foodInc = 0;
+                const dustActive = G.eventActive && G.eventActive.type === 'dustStorm';
+
+                for (let i = 0; i < G.grid.length; i++) {
+                    const cell = G.grid[i];
+                    if (!cell || cell.damaged) continue;
+                    const { type, level, workers } = cell;
+                    let prod = getProduction(type, level);
+                    // бонус от рабочих (до 2)
+                    const workerCount = workers ? workers.length : 0;
+                    const workerBonus = Math.min(workerCount, 2) * 0.3;
+                    prod *= (1 + workerBonus);
+
+                    if (type === 'drill') { metalInc += prod; }
+                    if (type === 'solar') {
+                        let p = prod;
+                        if (dustActive) p *= 0.5;
+                        energyInc += p;
+                    }
+                    if (type === 'generator') { oxygenInc += prod; }
+                    if (type === 'lab') { scienceInc += prod; }
+                    if (type === 'farm') { foodInc += prod; }
+                }
+
+                // Потребление колонистами
+                const pop = G.population;
+                const consumeO2 = pop * G.consumption.oxygen;
+                const consumeWater = pop * G.consumption.water;
+                let consumeFood = pop * G.consumption.food;
+                if (G.research.biotech) consumeFood *= 0.8;
+
+                oxygenInc -= consumeO2;
+                // Пассивная вода от жилых блоков
+                let waterInc = 0;
+                for (const cell of G.grid) {
+                    if (cell && cell.type === 'living' && !cell.damaged) {
+                        waterInc += 0.05 * cell.level;
+                    }
+                }
+                waterInc -= consumeWater;
+                foodInc -= consumeFood;
+
+                // Применяем
+                addResource('metal', metalInc);
+                addResource('energy', energyInc);
+                addResource('oxygen', oxygenInc);
+                addResource('water', waterInc);
+                addResource('science', scienceInc);
+                addResource('food', foodInc);
+
+                // ---- Рост населения ----
+                if (G.population < G.maxPopulation) {
+                    let growthRate = 0.015 + (G.maxPopulation - G.population) * 0.0008;
+                    if (G.research.colonization) growthRate *= 1.5;
+                    // еда влияет
+                    const foodRatio = G.resources.food / (G.storage.food || 1);
+                    if (foodRatio < 0.3) growthRate *= 0.3;
+                    if (foodRatio > 0.7) growthRate *= 1.2;
+                    const growth = Math.min(growthRate, G.maxPopulation - G.population);
+                    if (growth > 0 && G.resources.food > 0) {
+                        G.population += growth;
+                        G.totalColonists += growth;
+                        // новые колонисты
+                        const newIds = [];
+                        for (let i = 0; i < Math.floor(growth); i++) {
+                            const c = { id: G.nextColonistId++, mood: 0.7 + rand(0, 0.3), assignedTo: null };
+                            G.colonists.push(c);
+                            newIds.push(c.id);
+                        }
+                        // если есть свободные модули, автоматически назначить?
+                    }
+                    G.population = Math.min(G.population, G.maxPopulation);
+                }
+
+                // ---- Настроение колонистов ----
+                for (const c of G.colonists) {
+                    let delta = 0.01;
+                    if (G.resources.food < G.storage.food * 0.2) delta -= 0.03;
+                    if (G.resources.oxygen < G.storage.oxygen * 0.2) delta -= 0.02;
+                    if (G.resources.water < G.storage.water * 0.2) delta -= 0.02;
+                    if (G.resources.energy < G.storage.energy * 0.2) delta -= 0.01;
+                    // бонус за работу
+                    if (c.assignedTo !== null) delta += 0.01;
+                    c.mood = clamp(c.mood + delta * 0.1, 0, 1);
+                }
+
+                // ---- События ----
+                G.eventTimer -= 1;
+                if (G.eventTimer <= 0 && !G.eventActive) {
+                    triggerEvent();
+                    G.eventTimer = G.eventCooldown + randInt(-20, 40);
+                }
+
+                if (G.eventActive) {
+                    G.eventActive.timeLeft -= 1;
+                    if (G.eventActive.timeLeft <= 0) {
+                        addEventLog('✅ Событие "' + getEventName(G.eventActive.type) + '" завершено.', 'good');
+                        G.eventActive = null;
+                        updateUI();
+                    }
+                }
+
+                // ---- Исследования (прогресс) ----
+                for (const key in G.researchProgress) {
+                    G.researchProgress[key] -= 1;
+                    if (G.researchProgress[key] <= 0) {
+                        completeResearch(key);
+                    }
+                }
+
+                // ---- Проверка условий победы ----
+                if (G.totalColonists >= 2000) {
+                    addEventLog('🏆 ДОСТИГНУТО 2000 КОЛОНИСТОВ! Марс процветает!', 'good');
+                }
+                if (G.totalColonists >= 5000) {
+                    addEventLog('🌟 5000 колонистов! Вы создали цивилизацию!', 'good');
+                }
+
+                // ---- Проверка выживания ----
+                if (G.resources.food <= 0 || G.resources.oxygen <= 0) {
+                    // колонисты умирают
+                    const loss = Math.min(G.population * 0.02, 1);
+                    G.population -= loss;
+                    if (G.population < 0) G.population = 0;
+                    if (G.population <= 0 && G.colonists.length > 0) {
+                        // часть уходит
+                        G.colonists = [];
+                    }
+                    addEventLog('⚠️ Критическая нехватка ресурсов! Колонисты уходят.', 'bad');
+                }
+
+                // ---- Обновление UI ----
+                updateUI();
+
+                // ---- Автосохранение ----
+                if (G.tick % 5 === 0) saveGame();
+            }
+        }
+
+        // -------------------- СОБЫТИЯ С ВЫБОРОМ --------------------
+        function getEventName(type) {
+            const map = { dustStorm: 'Пылевая буря', meteorShower: 'Метеоритный дождь', find: 'Находка', riot: 'Восстание',
+                solarFlare: 'Солнечная вспышка' };
+            return map[type] || type;
+        }
+
+        function triggerEvent() {
+            const types = ['dustStorm', 'meteorShower', 'find', 'riot', 'solarFlare'];
+            // защита от пылевых бурь (исследование)
+            if (G.research.energy) {
+                const idx = types.indexOf('dustStorm');
+                if (idx > -1) types.splice(idx, 1);
+            }
+            const type = types[randInt(0, types.length - 1)];
+            if (!type) return;
+
+            G.eventActive = { type, timeLeft: 25, data: {} };
+
+            switch (type) {
+                case 'dustStorm':
+                    addEventLog('🌪️ Пылевая буря! Энергия падает на 50% на 25 с. Выберите действие:', 'bad');
+                    addChoiceEvent([
+                        { label: '🔧 Укрепить панели (металл 20)', action: () => {
+                                if (G.resources.metal >= 20) {
+                                    G.resources.metal -= 20;
+                                    G.eventActive.data.reduced = true;
+                                    addEventLog('✅ Панели укреплены, потери энергии снижены.', 'good');
+                                } else { addEventLog('❌ Не хватает металла.', 'bad'); }
+                            } },
+                        { label: '⏳ Переждать', action: () => { addEventLog('⏳ Буря продолжается.', 'bad'); } }
+                    ]);
+                    break;
+                case 'meteorShower': {
+                    // повредить 1-2 модуля
+                    const candidates = [];
+                    for (let i = 0; i < G.grid.length; i++) {
+                        if (G.grid[i] && !G.grid[i].damaged) candidates.push(i);
+                    }
+                    if (candidates.length > 0) {
+                        const count = Math.min(randInt(1, 2), candidates.length);
+                        for (let i = 0; i < count; i++) {
+                            const idx = candidates.splice(randInt(0, candidates.length - 1), 1)[0];
+                            damageModule(idx);
+                        }
+                        addEventLog('☄️ Метеоритный дождь! Повреждено ' + count + ' модулей.', 'bad');
+                    } else {
+                        addEventLog('☄️ Метеоритный дождь! Все модули целы.', 'good');
+                    }
+                    break;
+                }
+                case 'find':
+                    const bonus = 100 + randInt(0, 120);
+                    addResource('metal', bonus);
+                    addEventLog('💎 Находка! +' + Math.floor(bonus) + ' металла.', 'good');
+                    break;
+                case 'riot':
+                    addEventLog('👥 Восстание колонистов! Требуют еды. Выберите:', 'bad');
+                    addChoiceEvent([
+                        { label: '🍔 Увеличить пайки (еда 30)', action: () => {
+                                if (G.resources.food >= 30) {
+                                    G.resources.food -= 30;
+                                    for (const c of G.colonists) c.mood = Math.min(1, c.mood + 0.2);
+                                    addEventLog('✅ Восстание подавлено, настроение повышено.', 'good');
+                                } else { addEventLog('❌ Не хватает еды.', 'bad'); }
+                            } },
+                        { label: '💪 Подавить силой (потеря колонистов)', action: () => {
+                                const loss = Math.min(3, G.population);
+                                G.population -= loss;
+                                for (let i = 0; i < loss; i++) {
+                                    if (G.colonists.length > 0) G.colonists.pop();
+                                }
+                                addEventLog('💥 Подавление, потеряно ' + loss + ' колонистов.', 'bad');
+                            } }
+                    ]);
+                    break;
+                case 'solarFlare':
+                    addEventLog('☀️ Солнечная вспышка! Энергия +30%, но панели могут выйти из строя.', 'good');
+                    // повредить случайную панель
+                    const panels = [];
+                    for (let i = 0; i < G.grid.length; i++) {
+                        if (G.grid[i] && G.grid[i].type === 'solar' && !G.grid[i].damaged) panels.push(i);
+                    }
+                    if (panels.length > 0) {
+                        const idx = panels[randInt(0, panels.length - 1)];
+                        damageModule(idx);
+                        addEventLog('⚡ Одна панель повреждена.', 'bad');
+                    }
+                    break;
+            }
+            updateUI();
+        }
+
+        function addChoiceEvent(choices) {
+            // добавить в лог с кнопками
+            const div = document.createElement('div');
+            div.className = 'ev choice';
+            div.innerHTML = `<div style="margin-bottom:4px;">Выберите действие:</div><div class="choice-options"></div>`;
+            const opts = div.querySelector('.choice-options');
+            for (const ch of choices) {
+                const btn = document.createElement('span');
+                btn.className = 'choice-opt';
+                btn.textContent = ch.label;
+                btn.addEventListener('click', () => {
+                    ch.action();
+                    // удаляем выборы после клика
+                    opts.innerHTML = '✅ Выполнено';
+                    updateUI();
+                    saveGame();
+                });
+                opts.appendChild(btn);
+            }
+            eventLog.appendChild(div);
+            while (eventLog.children.length > 15) {
+                eventLog.removeChild(eventLog.firstChild);
+            }
+            eventLog.scrollTop = eventLog.scrollHeight;
+        }
+
+        function addEventLog(msg, cls = '') {
+            const div = document.createElement('div');
+            div.className = 'ev' + (cls ? ' ' + cls : '');
+            div.textContent = msg;
+            eventLog.appendChild(div);
+            while (eventLog.children.length > 20) {
+                eventLog.removeChild(eventLog.firstChild);
+            }
+            eventLog.scrollTop = eventLog.scrollHeight;
+        }
+
+        // -------------------- UI ОТРИСОВКА --------------------
+        function updateUI() {
+            // Ресурсы
+            for (const k in resMap) {
+                const val = G.resources[k] || 0;
+                const max = G.storage[k] || 100;
+                const el = resMap[k].el;
+                const maxEl = resMap[k].max;
+                const bar = resMap[k].bar;
+                if (el) el.textContent = formatNum(val);
+                if (maxEl) maxEl.textContent = formatNum(max);
+                if (bar) {
+                    const pct = max > 0 ? (val / max) * 100 : 0;
+                    bar.style.width = Math.min(100, pct) + '%';
+                }
+            }
+            $('pop-count').textContent = Math.floor(G.population);
+            $('pop-max').textContent = Math.floor(G.maxPopulation);
+
+            renderGrid();
+            renderStats();
+            renderResearch();
+            renderColonists();
+            renderTerraform();
+        }
+
+        function renderGrid() {
+            gridEl.innerHTML = '';
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                const data = G.grid[i];
+                cell.dataset.index = i;
+
+                if (data) {
+                    const icon = getModuleIcon(data.type);
+                    const label = getModuleLabel(data.type);
+                    const prod = getProduction(data.type, data.level);
+                    const prodStr = prod > 0 ? '+' + prod.toFixed(1) : '';
+                    const workerCount = data.workers ? data.workers.length : 0;
+
+                    cell.innerHTML = `
+                                <span class="mod-icon">${icon}</span>
+                                <span class="mod-level">${data.level}</span>
+                                ${prodStr ? `<span class="mod-prod">${prodStr}</span>` : ''}
+                                <span class="mod-label">${label}</span>
+                                <div class="upgrade-hint">${data.damaged ? '🔧 Ремонт' : '⬆ Улучшить'}</div>
+                                ${workerCount > 0 ? `<div class="workers-badge">👷${workerCount}</div>` : ''}
+                                ${data.damaged ? '<div class="particles"></div>' : ''}
+                            `;
+                    if (data.damaged) cell.classList.add('damaged');
+                    cell.addEventListener('click', () => onCellClick(i));
+                    cell.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        if (data && data.type !== 'port') {
+                            // меню назначения колонистов
+                            showWorkerMenu(i);
+                        }
+                    });
+                } else {
+                    cell.classList.add('empty');
+                    cell.innerHTML = `<span style="opacity:0.15;font-size:20px;">➕</span>`;
+                    cell.addEventListener('click', () => onCellClick(i));
+                }
+                gridEl.appendChild(cell);
+            }
+        }
+
+        function renderStats() {
+            let metalInc = 0,
+                energyInc = 0,
+                oxygenInc = 0,
+                scienceInc = 0,
+                foodInc = 0;
+            let moduleCount = 0;
+            const dustActive = G.eventActive && G.eventActive.type === 'dustStorm';
+            for (const cell of G.grid) {
+                if (!cell || cell.damaged) continue;
+                moduleCount++;
+                const prod = getProduction(cell.type, cell.level);
+                const workerBonus = (cell.workers ? Math.min(cell.workers.length, 2) : 0) * 0.3;
+                const p = prod * (1 + workerBonus);
+                if (cell.type === 'drill') metalInc += p;
+                if (cell.type === 'solar') {
+                    let e = p;
+                    if (dustActive) e *= 0.5;
+                    energyInc += e;
+                }
+                if (cell.type === 'generator') oxygenInc += p;
+                if (cell.type === 'lab') scienceInc += p;
+                if (cell.type === 'farm') foodInc += p;
+            }
+            const pop = G.population;
+            const consumeO2 = pop * G.consumption.oxygen;
+            const consumeWater = pop * G.consumption.water;
+            let consumeFood = pop * G.consumption.food;
+            if (G.research.biotech) consumeFood *= 0.8;
+            let waterInc = 0;
+            for (const cell of G.grid) {
+                if (cell && cell.type === 'living' && !cell.damaged) waterInc += 0.05 * cell.level;
+            }
+            waterInc -= consumeWater;
+            oxygenInc -= consumeO2;
+            foodInc -= consumeFood;
+
+            $('st-colonists').textContent = Math.floor(G.population);
+            $('st-modules').textContent = moduleCount;
+            $('st-metal').textContent = (metalInc >= 0 ? '+' : '') + metalInc.toFixed(1) + '/с';
+            $('st-energy').textContent = (energyInc >= 0 ? '+' : '') + energyInc.toFixed(1) + '/с';
+            $('st-oxygen').textContent = (oxygenInc >= 0 ? '+' : '') + oxygenInc.toFixed(1) + '/с';
+            $('st-science').textContent = (scienceInc >= 0 ? '+' : '') + scienceInc.toFixed(1) + '/с';
+            $('st-food').textContent = (foodInc >= 0 ? '+' : '') + foodInc.toFixed(1) + '/с';
+        }
+
+        function renderResearch() {
+            const list = $('research-list');
+            list.innerHTML = '';
+            for (const [key, info] of Object.entries(RESEARCH_TREE)) {
+                const div = document.createElement('div');
+                div.className = 'research-item';
+                const level = G.research[key] || 0;
+                const maxLevel = info.maxLevel;
+                const done = level >= maxLevel;
+                const inProgress = G.researchProgress[key] !== undefined && G.researchProgress[key] > 0;
+                const cost = G.researchCosts[key] * (level + 1);
+                const canAffordResearch = G.resources.science >= cost && !done && !inProgress;
+
+                let statusText, statusClass;
+                if (done) { statusText = '✅'; statusClass = 'done'; } else if (inProgress) {
+                    statusText = '⏳ ' + Math.ceil(G.researchProgress[key]) + 'с';
+                    statusClass = 'locked';
+                } else if (canAffordResearch) {
+                    statusText = '🔓 ' + cost + ' 🔬';
+                    statusClass = 'available';
+                } else {
+                    statusText = '🔒 ' + cost + ' 🔬';
+                    statusClass = 'locked';
+                }
+
+                div.innerHTML = `
+                            <div class="r-info">
+                                <div class="r-name">${info.icon} ${info.label}</div>
+                                <div class="r-desc">${info.desc}</div>
+                            </div>
+                            <div class="r-status ${statusClass}" data-tech="${key}">${statusText}</div>
+                        `;
+                const statusEl = div.querySelector('.r-status');
+                if (statusClass === 'available') {
+                    statusEl.addEventListener('click', () => {
+                        if (startResearch(key)) {
+                            addEventLog('🔬 Начато исследование "' + info.label + '"', 'good');
+                            updateUI();
+                            saveGame();
+                        }
+                    });
+                }
+                list.appendChild(div);
+            }
+        }
+
+        function renderColonists() {
+            const container = $('colonist-list');
+            container.innerHTML = '';
+            if (G.colonists.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-dim); font-size:13px;">Нет колонистов.</div>';
+                return;
+            }
+            // покажем первых 10
+            const show = G.colonists.slice(0, 10);
+            for (const c of show) {
+                const div = document.createElement('div');
+                div.className = 'colonist-item';
+                const moodClass = c.mood > 0.7 ? 'mood-happy' : c.mood > 0.4 ? 'mood-neutral' : 'mood-sad';
+                const moodEmoji = c.mood > 0.7 ? '😊' : c.mood > 0.4 ? '😐' : '😞';
+                const assigned = c.assignedTo !== null ? '👷 на ячейке ' + (Math.floor(c.assignedTo / 5) + 1) + 'x' + (c
+                    .assignedTo % 5 + 1) : '🆓 свободен';
+                div.innerHTML = `
+                            <span class="c-name">#${c.id} ${moodEmoji}</span>
+                            <span class="c-mood ${moodClass}">${(c.mood * 100).toFixed(0)}%</span>
+                            <span style="font-size:12px; color:var(--text-dim);">${assigned}</span>
+                            <button style="background:transparent; border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:0 8px; color:var(--text-dim); cursor:pointer;"
+                                    onclick="if(unassignColonist(${c.id})) { updateUI(); saveGame(); }">✕</button>
+                        `;
+                container.appendChild(div);
+            }
+            if (G.colonists.length > 10) {
+                const more = document.createElement('div');
+                more.style.cssText =
+                    'color:var(--text-dim); font-size:12px; text-align:center; padding:4px;';
+                more.textContent = `и ещё ${G.colonists.length - 10} колонистов...`;
+                container.appendChild(more);
+            }
+        }
+
+        function renderTerraform() {
+            const pct = (G.terraformingLevel / 4) * 100;
+            $('terra-fill').style.width = pct + '%';
+            applyTerraforming(G.terraformingLevel);
+        }
+
+        // -------------------- ВЗАИМОДЕЙСТВИЕ С ЯЧЕЙКАМИ --------------------
+        let selectedCellIndex = null;
+
+        function onCellClick(index) {
+            const data = G.grid[index];
+            if (data) {
+                if (data.damaged) {
+                    if (repairModule(index)) {
+                        addEventLog('🔧 Модуль отремонтирован.', 'good');
+                        updateUI();
+                        saveGame();
+                    } else {
+                        const cost = { metal: 6 + data.level * 2, energy: 4 + data.level };
+                        const costStr = Object.entries(cost).map(([k, v]) => `${k}: ${v}`).join(', ');
+                        addEventLog('❌ Недостаточно ресурсов для ремонта. Нужно: ' + costStr, 'bad');
+                    }
+                } else {
+                    if (data.type === 'port') {
+                        addEventLog('🚀 Космопорт уже построен! Поздравляем!', 'good');
+                        return;
+                    }
+                    if (upgradeModule(index)) {
+                        addEventLog('⬆ Модуль улучшен до уровня ' + data.level + '!', 'good');
+                        updateUI();
+                        saveGame();
+                    } else {
+                        const cost = getUpgradeCost(data.type, data.level);
+                        const costStr = Object.entries(cost).map(([k, v]) => `${k}: ${v}`).join(', ');
+                        addEventLog('❌ Недостаточно ресурсов для улучшения. Нужно: ' + costStr, 'bad');
+                    }
+                }
+                return;
+            }
+            // пустая ячейка
+            selectedCellIndex = index;
+            showBuildMenu(index);
+        }
+
+        function showWorkerMenu(index) {
+            const data = G.grid[index];
+            if (!data || data.damaged) return;
+            // список свободных колонистов
+            const free = G.colonists.filter(c => c.assignedTo === null);
+            if (free.length === 0) {
+                addEventLog('❌ Нет свободных колонистов.', 'bad');
+                return;
+            }
+            // предложим назначить первого
+            const c = free[0];
+            if (assignColonist(c.id, index)) {
+                addEventLog('👷 Колонист #' + c.id + ' назначен на модуль.', 'good');
+                updateUI();
+                saveGame();
+            }
+        }
+
+        function showBuildMenu(index) {
+            buildOverlay.classList.add('active');
+            buildOptions.innerHTML = '';
+
+            const types = ['drill', 'solar', 'generator', 'lab', 'living', 'warehouse', 'farm'];
+            // космопорт доступен только если есть исследование колонизации и > 500 колонистов
+            if (G.research.colonization && G.totalColonists >= 500) {
+                types.push('port');
+            }
+
+            const labels = {
+                drill: 'Бур',
+                solar: 'Панель',
+                generator: 'Генератор',
+                lab: 'Лаборатория',
+                living: 'Жилой блок',
+                warehouse: 'Склад',
+                farm: 'Ферма',
+                port: 'Космопорт'
+            };
+            const icons = {
+                drill: '⛏️',
+                solar: '☀️',
+                generator: '💨',
+                lab: '🧪',
+                living: '🏠',
+                warehouse: '📦',
+                farm: '🌾',
+                port: '🚀'
+            };
+            const descs = {
+                drill: 'Добыча металла',
+                solar: 'Энергия',
+                generator: 'Кислород',
+                lab: 'Наука',
+                living: '+8 колонистов',
+                warehouse: '+40 к хранилищу',
+                farm: 'Производство еды',
+                port: '🏆 Победа!'
+            };
+
+            for (const type of types) {
+                const cost = getBuildCost(type);
+                const can = canAfford(cost);
+                const div = document.createElement('div');
+                div.className = 'build-opt' + (can ? '' : ' disabled');
+                const costStr = Object.entries(cost).map(([k, v]) => `${k}: ${v}`).join(' ');
+                div.innerHTML = `
+                            <span class="b-icon">${icons[type]}</span>
+                            <div class="b-name">${labels[type]}</div>
+                            <div class="b-cost">${costStr}</div>
+                        `;
+                if (can) {
+                    div.addEventListener('click', () => {
+                        if (buildModule(index, type)) {
+                            addEventLog('🏗️ Построен ' + labels[type] + '!', 'good');
+                            buildOverlay.classList.remove('active');
+                            updateUI();
+                            saveGame();
+                        }
+                    });
+                }
+                buildOptions.appendChild(div);
+            }
+        }
+
+        // -------------------- ВКЛАДКИ --------------------
+        document.querySelectorAll('.panel-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                const target = document.getElementById('tab-' + tab.dataset.tab);
+                if (target) target.classList.add('active');
+            });
+        });
+
+        // -------------------- УСКОРЕНИЕ --------------------
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                G.speed = parseInt(btn.dataset.speed);
+            });
+        });
+        // по умолчанию 1x активна
+        document.querySelector('.speed-btn[data-speed="1"]').classList.add('active');
+
+        // -------------------- КЛИК ПО РЕСУРСАМ (ручной сбор) --------------------
+        document.querySelectorAll('.res-click').forEach(el => {
+            el.addEventListener('click', () => {
+                const type = el.dataset.res;
+                if (!type) return;
+                let bonus = 3;
+                // бонус от соответствующих модулей
+                if (type === 'metal') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'drill' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.4;
+                }
+                if (type === 'energy') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'solar' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.3;
+                }
+                if (type === 'oxygen') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'generator' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.25;
+                }
+                if (type === 'science') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'lab' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.3;
+                }
+                if (type === 'food') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'farm' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.3;
+                }
+                if (type === 'water') {
+                    let count = 0;
+                    for (const cell of G.grid) {
+                        if (cell && cell.type === 'living' && !cell.damaged) count += cell.level;
+                    }
+                    bonus += count * 0.15;
+                }
+                const amount = Math.max(0.5, bonus);
+                addResource(type, amount);
+                // визуальный фидбек
+                const el2 = resMap[type]?.el;
+                if (el2) {
+                    el2.style.transform = 'scale(1.25)';
+                    el2.style.color = '#fff';
+                    setTimeout(() => { el2.style.transform = '';
+                        el2.style.color = ''; }, 200);
+                }
+                updateUI();
+            });
+        });
+
+        // -------------------- ЗАКРЫТИЕ ОВЕРЛЕЯ --------------------
+        buildClose.addEventListener('click', () => buildOverlay.classList.remove('active'));
+        buildOverlay.addEventListener('click', (e) => {
+            if (e.target === buildOverlay) buildOverlay.classList.remove('active');
+        });
+
+        // -------------------- ИНИЦИАЛИЗАЦИЯ --------------------
+        function init() {
+            const loaded = loadGame();
+            if (!loaded) {
+                // Начальные условия
+                G.resources = { oxygen: 30, energy: 40, water: 20, metal: 15, science: 0, food: 15 };
+                G.storage = { oxygen: 120, energy: 120, water: 120, metal: 120, science: 120, food: 120 };
+                G.grid = Array(25).fill(null);
+                G.population = 0;
+                G.maxPopulation = 0;
+                G.totalColonists = 0;
+                G.colonists = [];
+                G.research = { drills: 0, energy: 0, biotech: 0, terraforming: 0, colonization: 0 };
+                G.terraformingLevel = 0;
+                G.eventTimer = 60;
+                G.damagedCells = [];
+                G.nextColonistId = 0;
+                // Стартовые модули
+                buildModule(12, 'drill');
+                buildModule(13, 'solar');
+                buildModule(7, 'generator');
+                buildModule(17, 'farm');
+                addEventLog('🚀 Добро пожаловать на Марс! Стройте, исследуйте, выживайте!', 'good');
+                addEventLog('💡 Клик по ресурсам — ручной сбор.', 'good');
+                addEventLog('💡 ПКМ по модулю — назначить колониста.', 'good');
+                saveGame();
+            } else {
+                addEventLog('📡 Загрузка сохранения... Привет, командир!', 'good');
+            }
+
+            applyTerraforming(G.terraformingLevel);
+            updateUI();
+            saveGame();
+
+            // Запуск игрового цикла
+            setInterval(gameTick, 1000);
+            setInterval(saveGame, 10000);
+        }
+
+        init();
+        console.log('🚀 Марсианский Форпост v2 загружен! Удачи, командир!');
+    </script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>🚀 Марсианский Форпост</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="app">
+
+        <!-- ===== ВЕРХНЯЯ ПАНЕЛЬ ===== -->
+        <header id="resources">
+            <div class="res-item res-click" data-res="oxygen"><span class="icon">🫧</span><span class="val" id="r-oxygen">0</span><span class="max">/ <span id="r-oxygen-max">100</span></span><div class="bar-wrap"><div class="bar-fill oxygen" id="r-oxygen-bar"></div></div></div>
+            <div class="res-item res-click" data-res="energy"><span class="icon">⚡</span><span class="val" id="r-energy">0</span><span class="max">/ <span id="r-energy-max">100</span></span><div class="bar-wrap"><div class="bar-fill energy" id="r-energy-bar"></div></div></div>
+            <div class="res-item res-click" data-res="water"><span class="icon">💧</span><span class="val" id="r-water">0</span><span class="max">/ <span id="r-water-max">100</span></span><div class="bar-wrap"><div class="bar-fill water" id="r-water-bar"></div></div></div>
+            <div class="res-item res-click" data-res="metal"><span class="icon">⛏️</span><span class="val" id="r-metal">0</span><span class="max">/ <span id="r-metal-max">100</span></span><div class="bar-wrap"><div class="bar-fill metal" id="r-metal-bar"></div></div></div>
+            <div class="res-item res-click" data-res="science"><span class="icon">🔬</span><span class="val" id="r-science">0</span><span class="max">/ <span id="r-science-max">∞</span></span><div class="bar-wrap"><div class="bar-fill science" id="r-science-bar"></div></div></div>
+            <div class="res-item res-click" data-res="food"><span class="icon">🍔</span><span class="val" id="r-food">0</span><span class="max">/ <span id="r-food-max">100</span></span><div class="bar-wrap"><div class="bar-fill food" id="r-food-bar"></div></div></div>
+
+            <div id="pop-counter"><span class="pop-icon">👨‍🚀</span><span id="pop-count">0</span><span class="pop-max">/ <span id="pop-max">0</span></span></div>
+
+            <div class="speed-controls">
+                <button class="speed-btn active" data-speed="1">1×</button>
+                <button class="speed-btn" data-speed="2">2×</button>
+            </div>
+
+            <div id="score-display">🏆 <span id="progress-score">0</span></div>
+
+            <div class="save-slots">
+                <button class="save-slot-btn" data-slot="1">💾 1</button>
+                <button class="save-slot-btn" data-slot="2">💾 2</button>
+                <button class="restart-btn" id="restart-btn">🔄</button>
+            </div>
+        </header>
+
+        <!-- ===== ОСНОВНАЯ ОБЛАСТЬ ===== -->
+        <div id="main">
+            <div id="grid-wrap">
+                <div id="grid"></div>
+                <div id="build-overlay">
+                    <button class="close-btn" id="build-close">✕</button>
+                    <h3>🏗️ Постройка модуля</h3>
+                    <div class="build-options" id="build-options"></div>
+                </div>
+            </div>
+
+            <div id="side-panel">
+                <div class="panel-tabs">
+                    <button class="panel-tab active" data-tab="stats">📊 Обзор</button>
+                    <button class="panel-tab" id="open-upgrade-tree-full">🌳 Древо</button>
+                    <button class="panel-tab" id="open-leaderboard">🏆 Лидеры</button>
+                </div>
+
+                <div class="panel-card tab-content active" id="tab-stats">
+                    <h4>📊 Статистика <span class="badge" id="terra-label">🔴 Марс</span></h4>
+                    <div id="stats-grid">
+                        <span class="label">Колонисты</span><span class="value" id="st-colonists">0</span>
+                        <span class="label">Модулей</span><span class="value" id="st-modules">0</span>
+                        <span class="label">Доход металла</span><span class="value" id="st-metal">+0/с</span>
+                        <span class="label">Доход энергии</span><span class="value" id="st-energy">+0/с</span>
+                        <span class="label">Доход O₂</span><span class="value" id="st-oxygen">+0/с</span>
+                        <span class="label">Доход науки</span><span class="value" id="st-science">+0/с</span>
+                        <span class="label">Доход еды</span><span class="value" id="st-food">+0/с</span>
+                        <span class="label">Доход воды</span><span class="value" id="st-water">+0/с</span>
+                        <span class="label">Уровень терраф.</span><span class="value" id="st-terra">0/4</span>
+                        <span class="label">⏱️ Время</span><span class="value" id="st-time">00:00</span>
+                        <span class="label">📦 Склад</span><span class="value" id="st-warehouse">+0 места</span>
+                    </div>
+                    <div id="terra-bar"><div class="fill" id="terra-fill"></div></div>
+                    <div id="event-log-wrapper">
+                        <h4>📡 События</h4>
+                        <div id="event-log"><div class="ev" style="color:var(--text-dim);">Ожидание событий...</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ДРЕВА (полноэкранное) ===== -->
+    <div id="upgrade-tree-modal" class="modal fullscreen">
+        <div class="modal-content fullscreen-content">
+            <span class="modal-close">&times;</span>
+            <h2>🌳 Древо улучшений</h2>
+            <div id="upgrade-tree-container" style="position:relative; width:100%; height:75vh; overflow:auto; background:rgba(0,0,0,0.2); border-radius:16px; border:1px solid rgba(100,180,255,0.05);">
+                <!-- Здесь будет SVG и узлы -->
+            </div>
+            <!-- Панель информации об улучшении -->
+            <div id="tree-info-panel" style="margin-top:12px; padding:12px; background:rgba(0,0,0,0.4); border-radius:12px; border:1px solid rgba(100,180,255,0.1); display:none; transition:0.2s;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span id="tree-info-icon" style="font-size:32px;">🔬</span>
+                    <div>
+                        <div id="tree-info-name" style="font-weight:700; font-size:18px;">Название</div>
+                        <div id="tree-info-desc" style="color:var(--text-dim); font-size:14px;">Описание</div>
+                        <div id="tree-info-cost" style="color:var(--accent-cyan); font-size:13px;">Стоимость: 0</div>
+                    </div>
+                </div>
+                <div style="margin-top:8px; display:flex; gap:12px;">
+                    <button id="tree-buy-btn" class="modal-btn" style="flex:1;">Купить (двойной клик)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ТАБЛИЦЫ ЛИДЕРОВ ===== -->
+    <div id="leaderboard-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="lb-close">&times;</span>
+            <h2>🏆 Таблица лидеров</h2>
+            <div class="lb-tabs">
+                <button class="lb-tab active" data-lb="score">По очкам</button>
+                <button class="lb-tab" data-lb="time">По времени победы</button>
+            </div>
+            <div id="leaderboard-container"></div>
+        </div>
+    </div>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ПОДСКАЗОК ===== -->
+    <div id="guide-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="guide-close">&times;</span>
+            <div id="guide-content">
+                <div id="guide-icon">📖</div>
+                <div id="guide-text">Добро пожаловать!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ПОБЕДНЫЙ ЭКРАН ===== -->
+    <div id="victory-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="victory-close">&times;</span>
+            <div id="victory-content">
+                <div style="font-size:64px;">🏆</div>
+                <h2 style="color:var(--accent-gold);">Поздравляем!</h2>
+                <p id="victory-message" style="font-size:18px;">Вы завершили терраформинг Марса!</p>
+                <p style="color:var(--text-dim);">Время: <span id="victory-time">00:00</span></p>
+                <div style="display:flex; gap:12px; justify-content:center; margin-top:16px;"><button class="modal-btn" id="victory-continue">Продолжить</button><button class="modal-btn" id="victory-leaderboard">Лидеры</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ОБУЧЕНИЕ ===== -->
+    <div id="tutorial-modal" class="modal active">
+        <div class="modal-content">
+            <h2 style="text-align:center;">🚀 Добро пожаловать на Марс!</h2>
+            <div style="font-size:15px; line-height:1.6;">
+                <p><strong>Цель:</strong> построить колонию, завершить терраформинг и построить Космопорт.</p>
+                <p><strong>Ресурсы:</strong> кислород (🫧), энергия (⚡), вода (💧), металл (⛏️), наука (🔬), еда (🍔).</p>
+                <p><strong>Управление:</strong> клик по пустой ячейке – построить; ЛКМ по модулю – улучшить/ремонт; ПКМ – удалить; кнопки 👷+ / 👷− – нанять/уволить рабочего; клик по ресурсу – +2 единицы.</p>
+                <p><strong>Древо улучшений:</strong> клик по квадрату – информация; двойной клик – покупка.</p>
+                <p style="margin-top:12px;">💡 Следуйте подсказкам. Удачи!</p>
+            </div>
+            <button class="modal-btn" id="tutorial-start" style="display:block; margin:16px auto 0;">🚀 Начать игру!</button>
+        </div>
+    </div>
+
+    <!-- Модалка для лаборатории -->
+    <div id="lab-lock-modal" class="modal"><div class="modal-content"><h2>🔬 Лаборатория</h2><p>Для постройки лаборатории необходим <strong>жилой блок</strong>.</p><button id="lab-lock-close" class="modal-btn">Понятно</button></div></div>
+
+    <script src="script.js"></script>
+</body>
+</html>

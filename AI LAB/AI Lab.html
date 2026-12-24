@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>🧠 AI Lab: Эволюция разума</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #0a0e17;
+            color: #b0d0f0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1a2a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a5a8a;
+            border-radius: 8px;
+        }
+
+        /* ===== MAIN CONTAINER ===== */
+        #app {
+            max-width: 1100px;
+            width: 100%;
+            background: linear-gradient(145deg, #0d1520 0%, #0a111c 100%);
+            border-radius: 24px;
+            padding: 18px 20px 16px;
+            box-shadow: 0 0 60px rgba(0, 120, 255, 0.08), inset 0 0 60px rgba(0, 60, 180, 0.03);
+            border: 1px solid rgba(40, 100, 200, 0.15);
+            transition: all 0.2s;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(40, 100, 200, 0.12);
+            padding-bottom: 12px;
+        }
+        .title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6ab7ff, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .title small {
+            font-size: 0.7rem;
+            font-weight: 400;
+            background: rgba(100, 180, 255, 0.10);
+            padding: 2px 10px;
+            border-radius: 20px;
+            -webkit-text-fill-color: #7a9fc0;
+            border: 1px solid rgba(100, 180, 255, 0.10);
+        }
+        .save-indicator {
+            font-size: 0.7rem;
+            color: #4a7a9a;
+            opacity: 0.6;
+        }
+
+        /* ===== RESOURCES ===== */
+        .resources {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 16px;
+            padding: 6px 0 10px;
+            font-size: 0.85rem;
+            background: rgba(0, 30, 60, 0.25);
+            border-radius: 14px;
+            padding: 10px 16px;
+            margin-bottom: 14px;
+            border: 1px solid rgba(40, 100, 200, 0.06);
+        }
+        .res-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 500;
+            color: #b8d8f8;
+            background: rgba(0, 40, 80, 0.20);
+            padding: 2px 12px 2px 8px;
+            border-radius: 20px;
+            border: 1px solid rgba(60, 140, 220, 0.08);
+        }
+        .res-item .icon {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+        .res-item .val {
+            color: #fff;
+            font-weight: 600;
+            min-width: 40px;
+        }
+        .res-item .rate {
+            font-size: 0.65rem;
+            color: #5a8aaa;
+            margin-left: 2px;
+        }
+        .res-item .rate.pos {
+            color: #6fcf97;
+        }
+        .res-item .rate.neg {
+            color: #f28b82;
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .main-layout {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .grid-wrapper {
+            flex: 1 1 420px;
+            min-width: 280px;
+        }
+        .panel-wrapper {
+            flex: 1 1 320px;
+            min-width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ===== MODULE GRID ===== */
+        .grid-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .grid-header span {
+            font-size: 0.8rem;
+            color: #5a8aaa;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            background: rgba(0, 20, 40, 0.30);
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid rgba(40, 100, 200, 0.08);
+            aspect-ratio: 4 / 3.6;
+            min-height: 220px;
+        }
+        .cell {
+            background: rgba(10, 30, 55, 0.60);
+            border-radius: 12px;
+            border: 1px solid rgba(50, 120, 200, 0.10);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.18s;
+            position: relative;
+            aspect-ratio: 1 / 1;
+            padding: 4px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: #6a8aaa;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.30);
+        }
+        .cell:hover {
+            border-color: rgba(80, 180, 255, 0.30);
+            background: rgba(20, 50, 90, 0.60);
+            transform: scale(1.02);
+            z-index: 2;
+        }
+        .cell .emoji {
+            font-size: 1.6rem;
+            line-height: 1.2;
+        }
+        .cell .lvl {
+            font-size: 0.55rem;
+            background: rgba(0, 80, 160, 0.25);
+            padding: 0 6px;
+            border-radius: 8px;
+            color: #5a9ac0;
+            margin-top: 1px;
+        }
+        .cell .label {
+            font-size: 0.55rem;
+            color: #5a7a9a;
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        .cell.empty .emoji {
+            opacity: 0.25;
+            font-size: 1.2rem;
+        }
+        .cell.empty:hover .emoji {
+            opacity: 0.6;
+        }
+        .cell .bonus {
+            font-size: 0.5rem;
+            color: #4a8a7a;
+            background: rgba(0, 200, 150, 0.08);
+            padding: 0 5px;
+            border-radius: 6px;
+        }
+
+        /* ===== PANEL ===== */
+        .panel {
+            background: rgba(0, 20, 40, 0.30);
+            border-radius: 16px;
+            padding: 14px 16px;
+            border: 1px solid rgba(40, 100, 200, 0.08);
+            flex: 1;
+            min-height: 140px;
+        }
+        .panel h3 {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #7ab0e0;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(40, 100, 200, 0.06);
+            padding-bottom: 6px;
+        }
+        .panel h3 .badge {
+            font-size: 0.55rem;
+            background: rgba(100, 180, 255, 0.10);
+            padding: 0 8px;
+            border-radius: 10px;
+            color: #5a8aaa;
+            font-weight: 400;
+        }
+
+        /* ===== TRAINING ===== */
+        .train-progress {
+            margin: 6px 0 10px;
+        }
+        .train-progress .bar-bg {
+            background: rgba(0, 40, 80, 0.40);
+            border-radius: 20px;
+            height: 18px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(40, 120, 200, 0.10);
+        }
+        .train-progress .bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2a6aaa, #6ab7ff, #a78bfa);
+            border-radius: 20px;
+            transition: width 0.3s;
+            box-shadow: 0 0 20px rgba(100, 180, 255, 0.15);
+        }
+        .train-progress .bar-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #e0f0ff;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.60);
+        }
+        .train-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: #5a8aaa;
+            margin-top: 4px;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .btn {
+            background: rgba(30, 80, 150, 0.30);
+            border: 1px solid rgba(60, 140, 220, 0.20);
+            color: #b0d8f8;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover:not(:disabled) {
+            background: rgba(50, 130, 220, 0.30);
+            border-color: rgba(80, 180, 255, 0.40);
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(60, 160, 255, 0.08);
+        }
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .btn.primary {
+            background: rgba(60, 160, 255, 0.20);
+            border-color: rgba(80, 180, 255, 0.30);
+            color: #c0e0ff;
+        }
+        .btn.primary:hover:not(:disabled) {
+            background: rgba(60, 160, 255, 0.30);
+        }
+        .btn.small {
+            font-size: 0.6rem;
+            padding: 3px 10px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        /* ===== RESEARCH ===== */
+        .research-tree {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 180px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .research-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 30, 60, 0.25);
+            padding: 4px 10px;
+            border-radius: 10px;
+            border-left: 3px solid rgba(60, 140, 220, 0.20);
+            font-size: 0.7rem;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .research-item .name {
+            color: #b0d0f0;
+            font-weight: 500;
+            flex: 1;
+        }
+        .research-item .desc {
+            color: #5a8aaa;
+            font-size: 0.6rem;
+            flex: 0 1 auto;
+        }
+        .research-item .cost {
+            color: #7ab0e0;
+            font-size: 0.6rem;
+            background: rgba(0, 80, 160, 0.15);
+            padding: 0 8px;
+            border-radius: 8px;
+        }
+        .research-item .status {
+            font-size: 0.6rem;
+            padding: 0 8px;
+            border-radius: 8px;
+        }
+        .research-item .status.done {
+            color: #6fcf97;
+        }
+        .research-item .status.locked {
+            color: #6a5a7a;
+        }
+        .research-item .status.available {
+            color: #f2c94a;
+        }
+
+        /* ===== ORDERS ===== */
+        .orders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 160px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 30, 60, 0.20);
+            padding: 4px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            flex-wrap: wrap;
+            gap: 4px;
+            border: 1px solid rgba(40, 100, 200, 0.05);
+        }
+        .order-item .name {
+            color: #b0d0f0;
+            font-weight: 500;
+        }
+        .order-item .reward {
+            color: #f2c94a;
+            font-weight: 600;
+        }
+        .order-item .req {
+            color: #5a8aaa;
+            font-size: 0.6rem;
+        }
+
+        /* ===== EVENTS ===== */
+        .event-log {
+            font-size: 0.65rem;
+            color: #5a8aaa;
+            max-height: 50px;
+            overflow-y: auto;
+            padding: 4px 0;
+            border-top: 1px solid rgba(40, 100, 200, 0.06);
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+        .event-log .ev {
+            padding: 1px 0;
+            border-bottom: 1px solid rgba(40, 100, 200, 0.03);
+        }
+        .event-log .ev .bad {
+            color: #f28b82;
+        }
+        .event-log .ev .good {
+            color: #6fcf97;
+        }
+        .event-log .ev .info {
+            color: #7ab0e0;
+        }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: rgba(0, 30, 60, 0.20);
+            border: 1px solid rgba(40, 100, 200, 0.06);
+            color: #5a8aaa;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn:hover {
+            background: rgba(30, 80, 150, 0.20);
+            color: #8ac0f0;
+        }
+        .tab-btn.active {
+            background: rgba(60, 160, 255, 0.15);
+            border-color: rgba(80, 180, 255, 0.25);
+            color: #c0e0ff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== MODAL / TOOLTIP ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        .modal-overlay.open {
+            display: flex;
+        }
+        .modal {
+            background: #0d1a2a;
+            border: 1px solid rgba(60, 140, 220, 0.20);
+            border-radius: 20px;
+            padding: 24px 28px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 0 80px rgba(0, 60, 180, 0.15);
+        }
+        .modal h2 {
+            font-size: 1.0rem;
+            color: #c0e0ff;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .modal .close-btn {
+            float: right;
+            background: none;
+            border: none;
+            color: #5a8aaa;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .modal .close-btn:hover {
+            color: #b0d8f8;
+        }
+        .modal .opt {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(40, 100, 200, 0.06);
+            font-size: 0.8rem;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .modal .opt .cost {
+            color: #f2c94a;
+            font-size: 0.7rem;
+        }
+        .modal .btn {
+            margin-top: 6px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 720px) {
+            #app {
+                padding: 12px 10px;
+            }
+            .resources {
+                gap: 4px 10px;
+                font-size: 0.7rem;
+                padding: 6px 10px;
+            }
+            .res-item {
+                padding: 1px 8px 1px 6px;
+            }
+            .grid {
+                gap: 5px;
+                padding: 6px;
+                aspect-ratio: 4 / 3.8;
+                min-height: 160px;
+            }
+            .cell .emoji {
+                font-size: 1.2rem;
+            }
+            .cell .label {
+                font-size: 0.45rem;
+            }
+            .cell .lvl {
+                font-size: 0.45rem;
+            }
+            .panel {
+                padding: 10px 12px;
+            }
+            .title {
+                font-size: 1.0rem;
+            }
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 4px;
+            }
+            .main-layout {
+                flex-direction: column;
+            }
+            .grid-wrapper {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            .panel-wrapper {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+            .modal {
+                padding: 18px 16px;
+                margin: 10px;
+            }
+        }
+        @media (max-width: 400px) {
+            .resources {
+                gap: 2px 6px;
+                font-size: 0.6rem;
+                padding: 4px 6px;
+            }
+            .res-item {
+                padding: 0 5px 0 4px;
+                gap: 2px;
+            }
+            .res-item .icon {
+                font-size: 0.8rem;
+            }
+            .res-item .val {
+                min-width: 24px;
+            }
+            .grid {
+                gap: 3px;
+                padding: 4px;
+                aspect-ratio: 4 / 4.2;
+                min-height: 120px;
+            }
+            .cell .emoji {
+                font-size: 1.0rem;
+            }
+            .cell .label {
+                display: none;
+            }
+            .cell .lvl {
+                font-size: 0.4rem;
+            }
+        }
+
+        /* ===== SCROLLBAR FOR PANELS ===== */
+        .panel-scroll {
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .panel-scroll-sm {
+            max-height: 140px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="title">
+                🧠 AI Lab
+                <small>Эволюция разума</small>
+            </div>
+            <div class="save-indicator" id="saveIndicator">💾 автосохранение</div>
+        </div>
+
+        <!-- RESOURCES -->
+        <div class="resources" id="resources">
+            <div class="res-item"><span class="icon">💾</span> Data <span class="val" id="rData">0</span><span class="rate pos" id="rDataRate">+0</span></div>
+            <div class="res-item"><span class="icon">⚡</span> FLOPS <span class="val" id="rFlops">1</span><span class="rate pos" id="rFlopsRate">+0</span></div>
+            <div class="res-item"><span class="icon">🔋</span> Energy <span class="val" id="rEnergy">100</span><span class="rate pos" id="rEnergyRate">+0</span></div>
+            <div class="res-item"><span class="icon">💰</span> Money <span class="val" id="rMoney">50</span><span class="rate pos" id="rMoneyRate">+0</span></div>
+            <div class="res-item"><span class="icon">🔬</span> Science <span class="val" id="rScience">0</span><span class="rate pos" id="rScienceRate">+0</span></div>
+        </div>
+
+        <!-- MAIN LAYOUT -->
+        <div class="main-layout">
+            <!-- GRID -->
+            <div class="grid-wrapper">
+                <div class="grid-header">
+                    <span>🧩 Лаборатория <span style="color:#3a6a8a;">4×4</span></span>
+                    <span style="font-size:0.65rem;color:#3a6a8a;">клик для постройки / улучшения</span>
+                </div>
+                <div class="grid" id="moduleGrid"></div>
+            </div>
+
+            <!-- PANEL -->
+            <div class="panel-wrapper">
+                <div class="panel">
+                    <h3>🧠 Обучение <span class="badge" id="modelName">Перцептрон</span></h3>
+                    <div class="train-progress">
+                        <div class="bar-bg">
+                            <div class="bar-fill" id="trainFill" style="width:0%"></div>
+                            <div class="bar-text" id="trainText">0%</div>
+                        </div>
+                    </div>
+                    <div class="train-info">
+                        <span id="trainStatus">⏸ Ожидание</span>
+                        <span id="trainSpeed">⚡ 1.0x</span>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn primary" id="btnTrain">▶ Обучить</button>
+                        <button class="btn small" id="btnComplete">✔ Завершить</button>
+                    </div>
+                    <div class="event-log" id="eventLog"></div>
+                </div>
+
+                <!-- TABS -->
+                <div class="panel" style="flex:0 0 auto;">
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="research">🔬 Исследования</button>
+                        <button class="tab-btn" data-tab="orders">📋 Заказы</button>
+                    </div>
+                    <div class="tab-content active" id="tab-research">
+                        <div class="research-tree panel-scroll panel-scroll-sm" id="researchTree"></div>
+                    </div>
+                    <div class="tab-content" id="tab-orders">
+                        <div class="orders-list panel-scroll panel-scroll-sm" id="ordersList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="modalContent">
+            <button class="close-btn" id="modalClose">✕</button>
+            <h2 id="modalTitle">📦 Модуль</h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  🧠  AI LAB — ЭВОЛЮЦИЯ РАЗУМА  (Core Game)
+        //  single-file prototype, all logic in one script
+        // ============================================================
+
+        (function() {
+            'use strict';
+
+            // ---------- CONSTANTS ----------
+            const MODULE_TYPES = {
+                server: { label: 'Сервер', emoji: '🖥️', baseCost: 30, costScale: 1.25, flopsBonus: 5, desc: '+FLOPS' },
+                data: { label: 'ЦОД', emoji: '💾', baseCost: 25, costScale: 1.22, dataBonus: 8, desc: '+Data' },
+                lab: { label: 'Лаборатория', emoji: '🔬', baseCost: 40, costScale: 1.30, scienceBonus: 3, desc: '+Science' },
+                gen: { label: 'Генератор', emoji: '⚡', baseCost: 20, costScale: 1.20, energyBonus: 6, desc: '+Energy' },
+                recruit: { label: 'Рекрутинг', emoji: '👨‍🔬', baseCost: 50, costScale: 1.35, speedBonus: 0.05,
+                desc: '+5% скорость' },
+                security: { label: 'Безопасность', emoji: '🛡️', baseCost: 45, costScale: 1.28, secBonus: 1, desc: '-урон от
+                    событий' }
+            };
+
+            const RESEARCH_TREE = [{
+                id: 'perceptron',
+                name: 'Перцептрон',
+                desc: 'Базовый классификатор',
+                cost: 0,
+                branch: 'arch',
+                unlocks: 'perceptron',
+                done: true
+            }, {
+                id: 'cnn',
+                name: 'Свёрточная сеть',
+                desc: 'Распознавание образов',
+                cost: 60,
+                branch: 'arch',
+                requires: 'perceptron',
+                unlocks: 'cnn'
+            }, {
+                id: 'transformer',
+                name: 'Трансформер',
+                desc: 'Обработка последовательностей',
+                cost: 180,
+                branch: 'arch',
+                requires: 'cnn',
+                unlocks: 'transformer'
+            }, {
+                id: 'gpt',
+                name: 'GPT-подобная',
+                desc: 'Генерация текста',
+                cost: 450,
+                branch: 'arch',
+                requires: 'transformer',
+                unlocks: 'gpt'
+            }, {
+                id: 'backprop',
+                name: 'Улучш. бэкпроп',
+                desc: 'Быстрее обучение',
+                cost: 40,
+                branch: 'learn',
+                requires: null,
+                unlocks: 'backprop'
+            }, {
+                id: 'reinforce',
+                name: 'Обучение с подкрепл.',
+                desc: 'Сложные задачи',
+                cost: 120,
+                branch: 'learn',
+                requires: 'backprop',
+                unlocks: 'reinforce'
+            }, {
+                id: 'fewshot',
+                name: 'Few-shot learning',
+                desc: 'Быстрая адаптация',
+                cost: 300,
+                branch: 'learn',
+                requires: 'reinforce',
+                unlocks: 'fewshot'
+            }, {
+                id: 'opt_energy',
+                name: 'Энергооптимизация',
+                desc: '-30% энергопотребления',
+                cost: 70,
+                branch: 'opt',
+                requires: null,
+                unlocks: 'opt_energy'
+            }, {
+                id: 'opt_speed',
+                name: 'Ускорение вычислений',
+                desc: '+40% скорости',
+                cost: 150,
+                branch: 'opt',
+                requires: 'opt_energy',
+                unlocks: 'opt_speed'
+            }, {
+                id: 'multimodal',
+                name: 'Мультимодальность',
+                desc: 'Текст+Изображения+Звук',
+                cost: 400,
+                branch: 'multi',
+                requires: null,
+                unlocks: 'multimodal'
+            }];
+
+            // Model stages (for training)
+            const MODEL_STAGES = [
+                { name: 'Перцептрон', reqResearch: 'perceptron', baseTime: 30, reward: 40 },
+                { name: 'CNN', reqResearch: 'cnn', baseTime: 55, reward: 80 },
+                { name: 'Трансформер', reqResearch: 'transformer', baseTime: 90, reward: 180 },
+                { name: 'GPT', reqResearch: 'gpt', baseTime: 140, reward: 350 },
+            ];
+
+            // ---------- GAME STATE ----------
+            let G = {
+                resources: {
+                    data: 20,
+                    flops: 1,
+                    energy: 100,
+                    money: 50,
+                    science: 0
+                },
+                modules: new Array(16).fill(null), // null or { type, level }
+                research: {}, // id -> true/false
+                currentModel: {
+                    stageIdx: 0, // index into MODEL_STAGES
+                    progress: 0, // 0..1
+                    training: false,
+                    speedMult: 1,
+                },
+                orders: [],
+                completedOrders: 0,
+                reputation: 0,
+                totalTraining: 0,
+                eventLog: [],
+                lastSave: Date.now(),
+                tickCount: 0,
+                flags: {
+                    hasSecurity: false,
+                    optEnergy: false,
+                    optSpeed: false,
+                    multimodal: false,
+                },
+                // passive rates (calculated each tick)
+                rates: {
+                    data: 0,
+                    flops: 0,
+                    energy: 0,
+                    money: 0,
+                    science: 0,
+                }
+            };
+
+            // ---------- HELPERS ----------
+            function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+            function rand(min, max) { return Math.random() * (max - min) + min; }
+
+            function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+            function formatNum(n) {
+                if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+                if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+                return Math.floor(n).toString();
+            }
+
+            function formatRate(n) {
+                if (n === 0) return '0';
+                if (n > 0) return '+' + formatNum(n);
+                return formatNum(n);
+            }
+
+            // ---------- MODULE COSTS ----------
+            function getModuleCost(type, level) {
+                const def = MODULE_TYPES[type];
+                if (!def) return 9999;
+                return Math.floor(def.baseCost * Math.pow(def.costScale, level - 1));
+            }
+
+            function getModuleBonus(type, level) {
+                const def = MODULE_TYPES[type];
+                if (!def) return 0;
+                let b = 0;
+                if (def.flopsBonus) b += def.flopsBonus * level;
+                if (def.dataBonus) b += def.dataBonus * level;
+                if (def.scienceBonus) b += def.scienceBonus * level;
+                if (def.energyBonus) b += def.energyBonus * level;
+                if (def.speedBonus) b += def.speedBonus * level;
+                if (def.secBonus) b += def.secBonus * level;
+                return b;
+            }
+
+            function getModuleLabel(type, level) {
+                const def = MODULE_TYPES[type];
+                if (!def) return '?';
+                return def.label + ' Lv.' + level;
+            }
+
+            // ---------- RESEARCH ----------
+            function isResearchDone(id) { return !!G.research[id]; }
+
+            function canResearch(id) {
+                const node = RESEARCH_TREE.find(r => r.id === id);
+                if (!node) return false;
+                if (isResearchDone(id)) return false;
+                if (node.requires && !isResearchDone(node.requires)) return false;
+                if (G.resources.science < node.cost) return false;
+                return true;
+            }
+
+            function doResearch(id) {
+                const node = RESEARCH_TREE.find(r => r.id === id);
+                if (!node || !canResearch(id)) return false;
+                G.resources.science -= node.cost;
+                G.research[id] = true;
+                // apply effects
+                if (id === 'opt_energy') G.flags.optEnergy = true;
+                if (id === 'opt_speed') G.flags.optSpeed = true;
+                if (id === 'multimodal') G.flags.multimodal = true;
+                // update model stage if possible
+                updateAvailableModelStage();
+                addEvent('🔬 Исследование завершено: ' + node.name, 'info');
+                renderAll();
+                return true;
+            }
+
+            function updateAvailableModelStage() {
+                // find highest unlocked stage
+                let best = 0;
+                for (let i = 0; i < MODEL_STAGES.length; i++) {
+                    const s = MODEL_STAGES[i];
+                    if (isResearchDone(s.reqResearch)) best = i;
+                }
+                if (best > G.currentModel.stageIdx) {
+                    G.currentModel.stageIdx = best;
+                    G.currentModel.progress = 0;
+                    G.currentModel.training = false;
+                    addEvent('🧠 Новая модель доступна: ' + MODEL_STAGES[best].name, 'good');
+                }
+            }
+
+            // ---------- MODULES ----------
+            function buildModule(index, type) {
+                if (G.modules[index]) return false;
+                const cost = getModuleCost(type, 1);
+                if (G.resources.money < cost) return false;
+                G.resources.money -= cost;
+                G.modules[index] = { type, level: 1 };
+                addEvent('🏗 Построен ' + MODULE_TYPES[type].label + ' (' + (index + 1) + ')', 'info');
+                renderAll();
+                return true;
+            }
+
+            function upgradeModule(index) {
+                const mod = G.modules[index];
+                if (!mod) return false;
+                const cost = getModuleCost(mod.type, mod.level + 1);
+                if (G.resources.money < cost) return false;
+                G.resources.money -= cost;
+                mod.level += 1;
+                addEvent('⬆ Улучшен ' + MODULE_TYPES[mod.type].label + ' → Lv.' + mod.level, 'info');
+                renderAll();
+                return true;
+            }
+
+            function getModuleTotalBonus(type) {
+                let total = 0;
+                for (let i = 0; i < G.modules.length; i++) {
+                    const m = G.modules[i];
+                    if (m && m.type === type) {
+                        total += getModuleBonus(type, m.level);
+                    }
+                }
+                return total;
+            }
+
+            function getModuleCount(type) {
+                let c = 0;
+                for (let i = 0; i < G.modules.length; i++) {
+                    if (G.modules[i] && G.modules[i].type === type) c++;
+                }
+                return c;
+            }
+
+            // ---------- ORDERS ----------
+            function generateOrder() {
+                const names = ['Распознать цифры', 'Классификация изображений', 'Анализ тональности', 'Генерация текста',
+                    'Перевод с английского', 'Суммаризация статьи', 'Распознавание речи', 'Предсказание трендов'
+                ];
+                const rewards = [30, 50, 80, 120, 100, 90, 110, 140];
+                const reqs = ['perceptron', 'cnn', 'cnn', 'transformer', 'transformer', 'transformer', 'multimodal',
+                    'gpt'
+                ];
+                const idx = randInt(0, names.length - 1);
+                const req = reqs[idx] || 'perceptron';
+                const available = isResearchDone(req);
+                return {
+                    name: names[idx] || 'Заказ',
+                    reward: rewards[idx] || 50,
+                    req: req,
+                    available: available,
+                    id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                };
+            }
+
+            function refreshOrders() {
+                // keep up to 6 orders, generate new ones if needed
+                while (G.orders.length < 6) {
+                    const order = generateOrder();
+                    // avoid duplicates
+                    if (!G.orders.some(o => o.name === order.name && o.req === order.req)) {
+                        G.orders.push(order);
+                    }
+                }
+                // remove completed? we just filter
+                G.orders = G.orders.filter(o => !o.completed);
+                // sort: available first
+                G.orders.sort((a, b) => {
+                    const avA = isResearchDone(a.req) ? 0 : 1;
+                    const avB = isResearchDone(b.req) ? 0 : 1;
+                    return avA - avB;
+                });
+                // cap
+                if (G.orders.length > 10) G.orders = G.orders.slice(0, 10);
+            }
+
+            function completeOrder(idx) {
+                const order = G.orders[idx];
+                if (!order || order.completed) return false;
+                if (!isResearchDone(order.req)) {
+                    addEvent('❌ Требуется исследование: ' + order.req, 'bad');
+                    return false;
+                }
+                // require some training progress? we just allow
+                order.completed = true;
+                G.resources.money += order.reward;
+                G.completedOrders += 1;
+                G.reputation += 5;
+                addEvent('✅ Выполнен заказ: ' + order.name + ' +' + order.reward + '💰', 'good');
+                refreshOrders();
+                renderAll();
+                return true;
+            }
+
+            // ---------- TRAINING ----------
+            function startTraining() {
+                const stage = MODEL_STAGES[G.currentModel.stageIdx];
+                if (!stage) return;
+                if (G.currentModel.training) return;
+                if (G.currentModel.progress >= 1) {
+                    // already done, can complete
+                    completeTraining();
+                    return;
+                }
+                // check resources
+                if (G.resources.data < 5) {
+                    addEvent('⚠ Недостаточно данных для обучения', 'bad');
+                    return;
+                }
+                if (G.resources.energy < 2) {
+                    addEvent('⚠ Недостаточно энергии', 'bad');
+                    return;
+                }
+                G.currentModel.training = true;
+                addEvent('▶ Обучение ' + stage.name + ' запущено...', 'info');
+                renderAll();
+            }
+
+            function tickTraining() {
+                if (!G.currentModel.training) return;
+                const stage = MODEL_STAGES[G.currentModel.stageIdx];
+                if (!stage) { G.currentModel.training = false; return; }
+                if (G.currentModel.progress >= 1) {
+                    G.currentModel.training = false;
+                    completeTraining();
+                    return;
+                }
+                // consume resources
+                const dataCost = 0.5;
+                const energyCost = 0.3;
+                if (G.resources.data < dataCost || G.resources.energy < energyCost) {
+                    G.currentModel.training = false;
+                    addEvent('⏸ Обучение прервано: нехватка ресурсов', 'bad');
+                    renderAll();
+                    return;
+                }
+                G.resources.data -= dataCost;
+                G.resources.energy -= energyCost;
+
+                // speed
+                let speed = 1 + (G.currentModel.speedMult - 1);
+                // from modules: recruitment center boost
+                const recruitBoost = getModuleTotalBonus('recruit') * 0.05;
+                speed += recruitBoost;
+                // from research
+                if (G.flags.optSpeed) speed *= 1.4;
+                if (isResearchDone('backprop')) speed *= 1.2;
+                if (isResearchDone('reinforce')) speed *= 1.15;
+
+                // flops boost
+                const flops = G.resources.flops || 1;
+                speed *= (1 + flops * 0.02);
+
+                G.currentModel.progress += (0.004 * speed) / (stage.baseTime / 30);
+                G.currentModel.progress = clamp(G.currentModel.progress, 0, 1);
+                G.totalTraining += 0.001 * speed;
+
+                if (G.currentModel.progress >= 1) {
+                    G.currentModel.progress = 1;
+                    G.currentModel.training = false;
+                    completeTraining();
+                }
+                // update UI periodically
+                if (G.tickCount % 3 === 0) renderTrainingUI();
+            }
+
+            function completeTraining() {
+                const stage = MODEL_STAGES[G.currentModel.stageIdx];
+                if (!stage) return;
+                if (G.currentModel.progress < 1) {
+                    // force complete
+                    G.currentModel.progress = 1;
+                }
+                const reward = stage.reward * (1 + G.reputation * 0.01);
+                G.resources.money += Math.floor(reward);
+                G.resources.science += Math.floor(reward * 0.2);
+                G.currentModel.training = false;
+                addEvent('🎉 Обучение завершено! +' + Math.floor(reward) + '💰 +' + Math.floor(reward * 0.2) + '🔬', 'good');
+                // advance to next stage if possible
+                const nextIdx = G.currentModel.stageIdx + 1;
+                if (nextIdx < MODEL_STAGES.length && isResearchDone(MODEL_STAGES[nextIdx].reqResearch)) {
+                    G.currentModel.stageIdx = nextIdx;
+                    G.currentModel.progress = 0;
+                    addEvent('🧠 Следующая модель: ' + MODEL_STAGES[nextIdx].name, 'info');
+                } else {
+                    G.currentModel.progress = 0;
+                }
+                renderAll();
+            }
+
+            // ---------- EVENTS ----------
+            function addEvent(text, type = 'info') {
+                const entry = { text, type, time: Date.now() };
+                G.eventLog.unshift(entry);
+                if (G.eventLog.length > 50) G.eventLog.pop();
+                renderEventLog();
+            }
+
+            function generateRandomEvent() {
+                const r = Math.random();
+                // security reduces bad events
+                const secLevel = getModuleTotalBonus('security');
+                const badChance = 0.35 - secLevel * 0.03;
+                const goodChance = 0.35;
+
+                if (r < badChance && secLevel < 5) {
+                    // bad event
+                    const events = [
+                        { text: '💥 Утечка данных! Потеряно ' + Math.floor(10 + Math.random() * 30) + ' Data',
+                        type: 'bad', fn: () => { G.resources.data = Math.max(0, G.resources.data - Math.floor(15 +
+                                    Math.random() * 30)); } },
+                        { text: '⚠ Конкурент выпустил новую модель! Требуется исследование.', type: 'bad',
+                            fn: () => { /* slow down training */ G.currentModel.speedMult *= 0.9; } },
+                        { text: '🔥 Хакерская атака! -' + Math.floor(5 + Math.random() * 15) + ' энергии', type: 'bad',
+                            fn: () => { G.resources.energy = Math.max(0, G.resources.energy - Math.floor(5 + Math
+                                    .random() * 15)); } },
+                    ];
+                    const ev = events[randInt(0, events.length - 1)];
+                    ev.fn();
+                    addEvent(ev.text, 'bad');
+                } else if (r < badChance + goodChance) {
+                    // good event
+                    const events = [
+                        { text: '🌟 Инвестор вложил ' + Math.floor(50 + Math.random() * 100) + '💰', type: 'good',
+                            fn: () => { G.resources.money += Math.floor(50 + Math.random() * 100); } },
+                        { text: '📊 Найден уникальный датасет! +' + Math.floor(20 + Math.random() * 50) + ' Data',
+                            type: 'good', fn: () => { G.resources.data += Math.floor(20 + Math.random() * 50); } },
+                        { text: '⚡ Прорыв! Ускорение обучения на 1 час', type: 'good', fn: () => { G.currentModel
+                                    .progress += 0.08;
+                                G.currentModel.progress = clamp(G.currentModel.progress, 0, 1); } },
+                        { text: '🔬 Открытие! +' + Math.floor(15 + Math.random() * 30) + ' Science', type: 'good',
+                            fn: () => { G.resources.science += Math.floor(15 + Math.random() * 30); } },
+                    ];
+                    const ev = events[randInt(0, events.length - 1)];
+                    ev.fn();
+                    addEvent(ev.text, 'good');
+                } else {
+                    // neutral
+                    addEvent('📡 Система стабильна. Продолжаем работу.', 'info');
+                }
+                renderAll();
+            }
+
+            // ---------- PASSIVE TICK ----------
+            function tick() {
+                G.tickCount++;
+
+                // calculate passive income
+                const dataBonus = getModuleTotalBonus('data');
+                const flopsBonus = getModuleTotalBonus('server');
+                const energyBonus = getModuleTotalBonus('gen');
+                const scienceBonus = getModuleTotalBonus('lab');
+
+                // flops base
+                G.resources.flops = Math.max(1, flopsBonus + 1);
+
+                // energy: consumption by modules
+                let energyConsumption = 0;
+                for (let i = 0; i < G.modules.length; i++) {
+                    const m = G.modules[i];
+                    if (m) energyConsumption += m.level * 0.2;
+                }
+                // opt_energy reduces consumption
+                if (G.flags.optEnergy) energyConsumption *= 0.7;
+
+                const energyProd = energyBonus * 0.5 + 2;
+                const netEnergy = energyProd - energyConsumption;
+
+                G.resources.energy += netEnergy;
+                G.resources.energy = Math.max(0, G.resources.energy);
+
+                // data
+                G.resources.data += dataBonus * 0.8 + 0.5;
+                G.resources.data = Math.max(0, G.resources.data);
+
+                // science
+                G.resources.science += scienceBonus * 0.4 + 0.1;
+
+                // money from reputation (passive income)
+                const moneyPassive = 0.1 + G.reputation * 0.02;
+                G.resources.money += moneyPassive;
+
+                // store rates for display
+                G.rates.data = dataBonus * 0.8 + 0.5;
+                G.rates.flops = flopsBonus;
+                G.rates.energy = netEnergy;
+                G.rates.money = moneyPassive;
+                G.rates.science = scienceBonus * 0.4 + 0.1;
+
+                // training tick
+                tickTraining();
+
+                // refresh orders occasionally
+                if (G.tickCount % 15 === 0) refreshOrders();
+
+                // events every 60-90 ticks (~1-1.5 min at 1s/tick)
+                if (G.tickCount % 60 === 0 && Math.random() < 0.30) {
+                    generateRandomEvent();
+                }
+
+                // auto-save every 10 ticks
+                if (G.tickCount % 10 === 0) saveGame();
+
+                // update UI every tick (but renderAll is heavy, so only full render every 2 ticks)
+                if (G.tickCount % 2 === 0) {
+                    renderAll();
+                } else {
+                    // partial updates
+                    updateResourceDisplay();
+                    renderTrainingUI();
+                }
+            }
+
+            // ---------- SAVE / LOAD ----------
+            function saveGame() {
+                try {
+                    const data = JSON.stringify(G);
+                    localStorage.setItem('ailab_save', data);
+                    document.getElementById('saveIndicator').textContent = '💾 сохранено ' + new Date().toLocaleTimeString();
+                } catch (e) { /* ignore */ }
+            }
+
+            function loadGame() {
+                try {
+                    const raw = localStorage.getItem('ailab_save');
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    // merge carefully
+                    Object.keys(data).forEach(key => {
+                        if (key === 'resources') {
+                            Object.keys(data.resources).forEach(rk => {
+                                if (G.resources.hasOwnProperty(rk)) G.resources[rk] = data.resources[rk];
+                            });
+                        } else if (key === 'modules') {
+                            if (data.modules && data.modules.length === 16) {
+                                G.modules = data.modules;
+                            }
+                        } else if (key === 'research') {
+                            G.research = data.research || {};
+                        } else if (key === 'currentModel') {
+                            if (data.currentModel) {
+                                G.currentModel.stageIdx = data.currentModel.stageIdx || 0;
+                                G.currentModel.progress = data.currentModel.progress || 0;
+                                G.currentModel.training = false;
+                                G.currentModel.speedMult = data.currentModel.speedMult || 1;
+                            }
+                        } else if (key === 'orders') {
+                            G.orders = data.orders || [];
+                            G.orders = G.orders.filter(o => !o.completed);
+                        } else if (key === 'completedOrders') {
+                            G.completedOrders = data.completedOrders || 0;
+                        } else if (key === 'reputation') {
+                            G.reputation = data.reputation || 0;
+                        } else if (key === 'totalTraining') {
+                            G.totalTraining = data.totalTraining || 0;
+                        } else if (key === 'flags') {
+                            G.flags = { ...G.flags, ...(data.flags || {}) };
+                        } else if (key === 'eventLog') {
+                            G.eventLog = data.eventLog || [];
+                        }
+                    });
+                    // fix flags from research
+                    G.flags.optEnergy = !!G.research.opt_energy;
+                    G.flags.optSpeed = !!G.research.opt_speed;
+                    G.flags.multimodal = !!G.research.multimodal;
+                    updateAvailableModelStage();
+                    refreshOrders();
+                    addEvent('📂 Игра загружена', 'info');
+                    renderAll();
+                    return true;
+                } catch (e) {
+                    console.warn('Load failed', e);
+                    return false;
+                }
+            }
+
+            // ---------- RENDER ----------
+            function renderAll() {
+                updateResourceDisplay();
+                renderGrid();
+                renderTrainingUI();
+                renderResearch();
+                renderOrders();
+                renderEventLog();
+                updateSaveIndicator();
+            }
+
+            function updateResourceDisplay() {
+                document.getElementById('rData').textContent = formatNum(G.resources.data);
+                document.getElementById('rFlops').textContent = formatNum(G.resources.flops);
+                document.getElementById('rEnergy').textContent = formatNum(G.resources.energy);
+                document.getElementById('rMoney').textContent = formatNum(G.resources.money);
+                document.getElementById('rScience').textContent = formatNum(G.resources.science);
+
+                document.getElementById('rDataRate').textContent = formatRate(G.rates.data);
+                document.getElementById('rFlopsRate').textContent = formatRate(G.rates.flops);
+                const enRate = G.rates.energy || 0;
+                document.getElementById('rEnergyRate').textContent = formatRate(enRate);
+                document.getElementById('rEnergyRate').className = 'rate ' + (enRate >= 0 ? 'pos' : 'neg');
+                document.getElementById('rMoneyRate').textContent = formatRate(G.rates.money);
+                document.getElementById('rScienceRate').textContent = formatRate(G.rates.science);
+            }
+
+            function renderGrid() {
+                const grid = document.getElementById('moduleGrid');
+                grid.innerHTML = '';
+                for (let i = 0; i < 16; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    const mod = G.modules[i];
+                    if (mod) {
+                        const def = MODULE_TYPES[mod.type];
+                        cell.innerHTML = `
+                        <div class="emoji">${def.emoji}</div>
+                        <div class="lvl">Lv.${mod.level}</div>
+                        <div class="label">${def.label}</div>
+                        <div class="bonus">${def.desc}</div>
+                      `;
+                        cell.style.borderColor = 'rgba(60,180,255,0.20)';
+                        cell.style.background = 'rgba(20,50,90,0.50)';
+                        cell.dataset.index = i;
+                        cell.addEventListener('click', () => onCellClick(i));
+                    } else {
+                        cell.className = 'cell empty';
+                        cell.innerHTML = `
+                        <div class="emoji">＋</div>
+                        <div class="label">пусто</div>
+                      `;
+                        cell.dataset.index = i;
+                        cell.addEventListener('click', () => onCellClick(i));
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+
+            function renderTrainingUI() {
+                const stage = MODEL_STAGES[G.currentModel.stageIdx] || MODEL_STAGES[0];
+                const pct = Math.round(G.currentModel.progress * 100);
+                document.getElementById('trainFill').style.width = pct + '%';
+                document.getElementById('trainText').textContent = pct + '%';
+                document.getElementById('modelName').textContent = stage.name;
+
+                const status = G.currentModel.training ? '🔄 Обучение...' :
+                    (G.currentModel.progress >= 1 ? '✅ Готово!' : '⏸ Ожидание');
+                document.getElementById('trainStatus').textContent = status;
+
+                // speed
+                let speed = 1 + (G.currentModel.speedMult - 1);
+                const recruitBoost = getModuleTotalBonus('recruit') * 0.05;
+                speed += recruitBoost;
+                if (G.flags.optSpeed) speed *= 1.4;
+                if (isResearchDone('backprop')) speed *= 1.2;
+                if (isResearchDone('reinforce')) speed *= 1.15;
+                const flops = G.resources.flops || 1;
+                speed *= (1 + flops * 0.02);
+                document.getElementById('trainSpeed').textContent = '⚡ ' + speed.toFixed(1) + 'x';
+            }
+
+            function renderResearch() {
+                const container = document.getElementById('researchTree');
+                container.innerHTML = '';
+                // group by branch
+                const branches = {};
+                RESEARCH_TREE.forEach(r => {
+                    if (!branches[r.branch]) branches[r.branch] = [];
+                    branches[r.branch].push(r);
+                });
+                for (const [branch, items] of Object.entries(branches)) {
+                    const label = { arch: '🏗 Архитектуры', learn: '🧠 Методы обучения', opt: '⚡ Оптимизация',
+                        multi: '🎯 Мультимодальность' } [branch] || branch;
+                    const header = document.createElement('div');
+                    header.style.cssText =
+                        'font-size:0.6rem;color:#4a7a9a;font-weight:600;margin:4px 0 2px;letter-spacing:0.5px;';
+                    header.textContent = label;
+                    container.appendChild(header);
+                    items.forEach(r => {
+                        const div = document.createElement('div');
+                        div.className = 'research-item';
+                        const done = isResearchDone(r.id);
+                        const avail = canResearch(r.id);
+                        let statusText = '🔒';
+                        let statusClass = 'locked';
+                        if (done) { statusText = '✅';
+                            statusClass = 'done'; } else if (avail) { statusText = '📖';
+                            statusClass = 'available'; }
+                        div.innerHTML = `
+                        <span class="name">${r.name}</span>
+                        <span class="desc">${r.desc}</span>
+                        <span class="cost">${r.cost}🔬</span>
+                        <span class="status ${statusClass}">${statusText}</span>
+                      `;
+                        if (!done && avail) {
+                            div.style.cursor = 'pointer';
+                            div.addEventListener('click', () => {
+                                if (doResearch(r.id)) renderAll();
+                            });
+                            div.addEventListener('mouseenter', () => { div.style.background =
+                                    'rgba(60,160,255,0.10)'; });
+                            div.addEventListener('mouseleave', () => { div.style.background = ''; });
+                        } else if (!done && !avail) {
+                            div.style.opacity = '0.5';
+                        }
+                        container.appendChild(div);
+                    });
+                }
+            }
+
+            function renderOrders() {
+                const container = document.getElementById('ordersList');
+                container.innerHTML = '';
+                refreshOrders();
+                const orders = G.orders.filter(o => !o.completed);
+                if (orders.length === 0) {
+                    container.innerHTML =
+                        '<div style="color:#3a6a8a;font-size:0.7rem;padding:8px 0;">📭 Нет заказов. Подождите...</div>';
+                    return;
+                }
+                orders.forEach((order, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'order-item';
+                    const available = isResearchDone(order.req);
+                    div.innerHTML = `
+                      <span class="name">${order.name}</span>
+                      <span class="req">${available ? '✅ доступен' : '🔒 ' + order.req}</span>
+                      <span class="reward">+${order.reward}💰</span>
+                    `;
+                    if (available && !order.completed) {
+                        div.style.cursor = 'pointer';
+                        div.addEventListener('click', () => {
+                            if (completeOrder(idx)) renderAll();
+                        });
+                        div.addEventListener('mouseenter', () => { div.style.background =
+                            'rgba(60,200,150,0.08)'; });
+                        div.addEventListener('mouseleave', () => { div.style.background = ''; });
+                    } else {
+                        div.style.opacity = '0.4';
+                    }
+                    container.appendChild(div);
+                });
+            }
+
+            function renderEventLog() {
+                const container = document.getElementById('eventLog');
+                container.innerHTML = '';
+                const items = G.eventLog.slice(0, 6);
+                items.forEach(e => {
+                    const div = document.createElement('div');
+                    div.className = 'ev';
+                    const cls = e.type === 'bad' ? 'bad' : (e.type === 'good' ? 'good' : 'info');
+                    div.innerHTML = `<span class="${cls}">${e.text}</span>`;
+                    container.appendChild(div);
+                });
+            }
+
+            function updateSaveIndicator() {
+                // just update periodically
+            }
+
+            // ---------- CELL CLICK ----------
+            function onCellClick(index) {
+                const mod = G.modules[index];
+                const overlay = document.getElementById('modalOverlay');
+                const title = document.getElementById('modalTitle');
+                const body = document.getElementById('modalBody');
+
+                if (mod) {
+                    // show upgrade / info
+                    const def = MODULE_TYPES[mod.type];
+                    const cost = getModuleCost(mod.type, mod.level + 1);
+                    const bonus = getModuleBonus(mod.type, mod.level);
+                    title.innerHTML = `${def.emoji} ${def.label} Lv.${mod.level}`;
+                    body.innerHTML = `
+                      <div style="font-size:0.8rem;color:#7ab0e0;margin-bottom:8px;">${def.desc} (бонус: ${bonus})</div>
+                      <div style="font-size:0.7rem;color:#5a8aaa;">След. уровень: ${cost}💰</div>
+                      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn primary" id="modalUpgradeBtn">⬆ Улучшить (${cost}💰)</button>
+                        <button class="btn" id="modalRemoveBtn" style="background:rgba(200,60,60,0.15);border-color:rgba(200,60,60,0.20);color:#f28b82;">✕ Демонтировать</button>
+                      </div>
+                    `;
+                    overlay.classList.add('open');
+
+                    document.getElementById('modalUpgradeBtn').addEventListener('click', () => {
+                        if (upgradeModule(index)) {
+                            overlay.classList.remove('open');
+                            renderAll();
+                        } else {
+                            addEvent('⚠ Недостаточно денег для улучшения', 'bad');
+                            renderAll();
+                        }
+                    });
+                    document.getElementById('modalRemoveBtn').addEventListener('click', () => {
+                        if (G.modules[index]) {
+                            G.modules[index] = null;
+                            addEvent('🗑 Демонтирован модуль', 'info');
+                            overlay.classList.remove('open');
+                            renderAll();
+                        }
+                    });
+                } else {
+                    // build menu
+                    title.innerHTML = '➕ Построить модуль';
+                    let html = '<div style="font-size:0.7rem;color:#5a8aaa;margin-bottom:8px;">Выберите тип:</div>';
+                    for (const [key, def] of Object.entries(MODULE_TYPES)) {
+                        const cost = getModuleCost(key, 1);
+                        const canAfford = G.resources.money >= cost;
+                        html += `
+                        <div class="opt" style="${!canAfford ? 'opacity:0.4;' : ''}">
+                          <span>${def.emoji} ${def.label} <span style="color:#5a8aaa;font-size:0.6rem;">${def.desc}</span></span>
+                          <span class="cost">${cost}💰</span>
+                          <button class="btn small" data-type="${key}" ${!canAfford ? 'disabled' : ''}>Построить</button>
+                        </div>
+                      `;
+                    }
+                    body.innerHTML = html;
+                    overlay.classList.add('open');
+
+                    body.querySelectorAll('[data-type]').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const type = btn.dataset.type;
+                            if (buildModule(index, type)) {
+                                overlay.classList.remove('open');
+                                renderAll();
+                            } else {
+                                addEvent('⚠ Недостаточно денег', 'bad');
+                                renderAll();
+                            }
+                        });
+                    });
+                }
+
+                // close
+                document.getElementById('modalClose').addEventListener('click', () => {
+                    overlay.classList.remove('open');
+                });
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) overlay.classList.remove('open');
+                });
+            }
+
+            // ---------- TABS ----------
+            function setupTabs() {
+                const btns = document.querySelectorAll('.tab-btn');
+                btns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        btns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        const id = btn.dataset.tab;
+                        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+                        document.getElementById('tab-' + id).classList.add('active');
+                    });
+                });
+            }
+
+            // ---------- BUTTONS ----------
+            function setupButtons() {
+                document.getElementById('btnTrain').addEventListener('click', startTraining);
+                document.getElementById('btnComplete').addEventListener('click', () => {
+                    if (G.currentModel.progress >= 1) {
+                        completeTraining();
+                        renderAll();
+                    } else {
+                        addEvent('⚠ Обучение ещё не завершено', 'bad');
+                    }
+                });
+            }
+
+            // ---------- INIT ----------
+            function init() {
+                // load saved game
+                const loaded = loadGame();
+
+                if (!loaded) {
+                    // set initial state
+                    G.resources.data = 20;
+                    G.resources.energy = 100;
+                    G.resources.money = 50;
+                    G.resources.flops = 1;
+                    G.research.perceptron = true;
+                    // build one server and one data center as starting modules
+                    G.modules[0] = { type: 'server', level: 1 };
+                    G.modules[1] = { type: 'data', level: 1 };
+                    G.modules[2] = { type: 'gen', level: 1 };
+                    refreshOrders();
+                    addEvent('🚀 Добро пожаловать в AI Lab! Начните с обучения модели.', 'info');
+                }
+
+                setupTabs();
+                setupButtons();
+                renderAll();
+
+                // start game loop (1 tick per second)
+                setInterval(() => {
+                    tick();
+                }, 1000);
+
+                // auto-save every 10 seconds
+                setInterval(() => {
+                    saveGame();
+                }, 10000);
+
+                // additional save on page unload
+                window.addEventListener('beforeunload', saveGame);
+
+                console.log('🧠 AI Lab initialized', G);
+            }
+
+            // kick off
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+
+</body>
+</html>
