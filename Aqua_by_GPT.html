@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Aquarium</title>
+
+<style>
+*{box-sizing:border-box}
+html,body,#app{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#01060a;font-family:Arial,Helvetica,sans-serif}
+#app{position:fixed;inset:0}
+
+#vignette{
+    position:fixed;inset:0;z-index:5;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 38%, rgba(0,0,0,.6) 100%);
+}
+
+#ui,#stats{
+    position:fixed;z-index:10;color:#dff8ff;
+    background:rgba(0,15,22,.5);
+    border:1px solid rgba(130,230,255,.18);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    border-radius:16px;
+    box-shadow:0 10px 40px rgba(0,0,0,.45);
+    user-select:none;
+}
+#ui{top:20px;left:20px;padding:15px 18px}
+#ui h1{margin:0 0 5px;font-size:20px;font-weight:600;letter-spacing:.6px}
+#ui p{margin:0;color:#9fd7e8;font-size:12px}
+
+#stats{right:20px;top:20px;padding:12px 15px;font-size:12px;line-height:1.75}
+#stats b{color:#7fe8ff;font-weight:600}
+
+#loading{
+    position:fixed;inset:0;z-index:100;
+    display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;
+    background:#01060a;color:#8ee8ff;font-size:18px;
+    transition:opacity .6s
+}
+#loading small{font-size:12px;color:#72a9b8}
+.spinner{
+    width:38px;height:38px;border-radius:50%;
+    border:3px solid rgba(120,220,255,.18);
+    border-top-color:#6fe4ff;
+    animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#error{
+    display:none;max-width:600px;padding:20px;
+    color:#ffd6d6;background:rgba(70,0,0,.85);
+    border:1px solid #ff7070;border-radius:14px;
+    font-size:13px;line-height:1.55
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+<div id="loading">
+    <div class="spinner"></div>
+    <div>Создание аквариума...</div>
+    <small>Загрузка 3D-движка</small>
+    <div id="error"></div>
+</div>
+
+<div id="app"></div>
+<div id="vignette"></div>
+
+<div id="ui">
+    <h1>Oceanarium</h1>
+    <p>ЛКМ — обзор · колесо — масштаб · ПКМ — перемещение</p>
+</div>
+
+<div id="stats">
+    Рыб: <b id="fishCount">0</b><br>
+    Растений: <b id="plantCount">0</b><br>
+    Пузырьков: <b id="bubbleCount">0</b>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import * as BufferGeometryUtils from "three/addons/utils/BufferGeometryUtils.js";
+
+const loading  = document.getElementById("loading");
+const errorBox = document.getElementById("error");
+
+try {
+
+/* ==========================================================
+   0. ГЕОМЕТРИЧЕСКИЕ КОНСТАНТЫ СЦЕНЫ
+========================================================== */
+const WIDTH  = 18;                 // ширина аквариума
+const HEIGHT = 10;                 // высота
+const DEPTH  = 7;                  // глубина
+const WATER_TOP = HEIGHT - 0.7;    // уровень воды
+const SAND_TOP  = 0.5;             // верх грунта
+
+// Границы для плавания рыб
+const BX = WIDTH / 2 - 1.8;
+const BZ = DEPTH / 2 - 1.0;
+const BY0 = SAND_TOP + 0.9;
+const BY1 = WATER_TOP - 1.1;
+
+const clock = new THREE.Clock();
+let   elapsed = 0;
+
+// Общий uniform времени (используется шейдерами воды, растений, каустики)
+const timeU = { value: 0 };
+
+/* ==========================================================
+   1. РЕНДЕРЕР
+========================================================== */
+const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance"
+});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.getElementById("app").appendChild(renderer.domElement);
+
+/* ==========================================================
+   2. СЦЕНА / КАМЕРА / КОНТРОЛЛЕР
+========================================================== */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x03080c);
+scene.fog = new THREE.FogExp2(0x04121a, 0.0075);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 400);
+camera.position.set(0, 6.5, 26);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = 11;
+controls.maxDistance = 52;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = 2.15;
+controls.target.set(0, 4.2, 0);
+controls.update();
+
+/* ==========================================================
+   3. ОКРУЖЕНИЕ (IBL) — отражения на стекле и рыбах
+========================================================== */
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = envRT.texture;
+if ("environmentIntensity" in scene) scene.environmentIntensity = 0.30;
+pmrem.dispose();
+
+/* ==========================================================
+   4. КОМНАТА ВОКРУГ АКВАРИУМА (фон)
+========================================================== */
+const roomGroup = new THREE.Group();
+scene.add(roomGroup);
+
+// ---- 4.1 Купол-градиент (стены/потолок) ----
+const domeGeo = new THREE.SphereGeometry(90, 32, 20);
+const domeMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+        uTop:     { value: new THREE.Color(0x0a2632) },
+        uMid:     { value: new THREE.Color(0x071820) },
+        uBottom:  { value: new THREE.Color(0x01060a) }
+    },
+    vertexShader: `
+        varying vec3 vPos;
+        void main(){
+            vPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+    `,
+    fragmentShader: `
+        uniform vec3 uTop, uMid, uBottom;
+        varying vec3 vPos;
+        void main(){
+            float h = normalize(vPos).y;
+            vec3 c = mix(uMid, uTop, smoothstep(0.05, 0.75, h));
+            c = mix(c, uBottom, smoothstep(-0.05, -0.75, h));
+            gl_FragColor = vec4(c, 1.0);
+        }
+    `
+});
+roomGroup.add(new THREE.Mesh(domeGeo, domeMat));
+
+// ---- 4.2 Пол ----
+const floorMat = new THREE.MeshStandardMaterial({
+    color: 0x0a1216,
+    roughness: 0.55,
+    metalness: 0.35
+});
+const floor = new THREE.Mesh(new THREE.CircleGeometry(70, 64), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -4.6;
+floor.receiveShadow = true;
+roomGroup.add(floor);
+
+// ---- 4.3 Мягкое свечение за аквариумом ----
+const glowMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+        uColor: { value: new THREE.Color(0x1fb6ff) }
+    },
+    vertexShader: `
+        varying vec2 vUv;
+        void main(){
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+        }
+    `,
+    fragmentShader: `
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        void main(){
+            vec2 d = vUv - 0.5;
+            float r = length(d * vec2(1.0, 0.75));
+            float a = smoothstep(0.55, 0.0, r) * 0.42;
+            gl_FragColor = vec4(uColor * a, a);
+        }
+    `
+});
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), glowMat);
+glow.position.set(0, 4.5, -14);
+roomGroup.add(glow);
+
+// ---- 4.4 Тумба под аквариумом ----
+const standMat = new THREE.MeshStandardMaterial({
+    color: 0x0d1418,
+    roughness: 0.45,
+    metalness: 0.55
+});
+const stand = new THREE.Mesh(
+    new THREE.BoxGeometry(WIDTH + 2.4, 4.2, DEPTH + 2.4),
+    standMat
+);
+stand.position.set(0, -2.5, 0);
+stand.castShadow = true;
+stand.receiveShadow = true;
+roomGroup.add(stand);
+
+// ---- 4.5 LED-подсветка под аквариумом ----
+const ledMat = new THREE.MeshStandardMaterial({
+    color: 0x06202a,
+    emissive: 0x35d6ff,
+    emissiveIntensity: 2.4,
+    roughness: 0.4
+});
+const led = new THREE.Mesh(
+    new THREE.BoxGeometry(WIDTH + 1.4, 0.09, DEPTH + 1.4),
+    ledMat
+);
+led.position.set(0, -0.44, 0);
+roomGroup.add(led);
+
+/* ==========================================================
+   5. СВЕТ
+========================================================== */
+const ambient = new THREE.AmbientLight(0x8ad7ff, 0.35);
+scene.add(ambient);
+
+const hemi = new THREE.HemisphereLight(0x9fd8ff, 0x08131a, 0.45);
+scene.add(hemi);
+
+// Основной прожектор сверху (тени)
+const mainLight = new THREE.SpotLight(0xcdeeff, 420, 70, Math.PI / 4.6, 0.5, 1.7);
+mainLight.position.set(0.5, 24, 7);
+mainLight.target.position.set(0, 2, 0);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(2048, 2048);
+mainLight.shadow.camera.near = 6;
+mainLight.shadow.camera.far = 70;
+mainLight.shadow.bias = -0.0006;
+mainLight.shadow.normalBias = 0.03;
+scene.add(mainLight, mainLight.target);
+
+// Боковые заполняющие прожекторы
+const fillA = new THREE.SpotLight(0x66ccff, 180, 60, Math.PI / 4, 0.7, 1.8);
+fillA.position.set(-16, 16, 12);
+fillA.target.position.set(0, 3, 0);
+scene.add(fillA, fillA.target);
+
+const fillB = new THREE.SpotLight(0x39ffc2, 130, 60, Math.PI / 4, 0.7, 1.8);
+fillB.position.set(16, 14, -10);
+fillB.target.position.set(0, 3, 0);
+scene.add(fillB, fillB.target);
+
+// Внутренние цветные источники (аквариумная подсветка)
+const blueLight = new THREE.PointLight(0x00a2ff, 55, 26, 1.9);
+blueLight.position.set(0, 6.5, 1.5);
+scene.add(blueLight);
+
+const greenLight = new THREE.PointLight(0x00ff9d, 34, 22, 1.9);
+greenLight.position.set(-7, 4, 1.5);
+scene.add(greenLight);
+
+const warmLight = new THREE.PointLight(0xffb066, 20, 18, 1.9);
+warmLight.position.set(7, 3.5, -1.5);
+scene.add(warmLight);
+
+/* ==========================================================
+   6. АКВАРИУМ: КАРКАС + ПРОЗРАЧНОЕ СТЕКЛО
+========================================================== */
+const aquarium = new THREE.Group();
+scene.add(aquarium);
+
+const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x12171b,
+    roughness: 0.32,
+    metalness: 0.9
+});
+
+function addFrameBox(x, y, z, sx, sy, sz) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), frameMat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    aquarium.add(m);
+    return m;
+}
+
+const TH = 0.16;                       // толщина профиля
+const HW = WIDTH / 2, HD = DEPTH / 2;
+
+// Вертикальные стойки
+addFrameBox(-HW, HEIGHT / 2,  HD, TH, HEIGHT + TH, TH);
+addFrameBox( HW, HEIGHT / 2,  HD, TH, HEIGHT + TH, TH);
+addFrameBox(-HW, HEIGHT / 2, -HD, TH, HEIGHT + TH, TH);
+addFrameBox( HW, HEIGHT / 2, -HD, TH, HEIGHT + TH, TH);
+
+// Верхняя и нижняя обвязка
+for (const y of [0, HEIGHT]) {
+    addFrameBox(0, y,  HD, WIDTH + TH, TH, TH);
+    addFrameBox(0, y, -HD, WIDTH + TH, TH, TH);
+    addFrameBox(-HW, y, 0, TH, TH, DEPTH + TH);
+    addFrameBox( HW, y, 0, TH, TH, DEPTH + TH);
+}
+
+// Опорная плита
+addFrameBox(0, -0.22, 0, WIDTH + 0.6, 0.42, DEPTH + 0.6);
+
+// ---------- Стекло: панели с эффектом Френеля ----------
+function makeGlassMaterial(tint = 0xd6f6ff) {
+    const mat = new THREE.MeshPhysicalMaterial({
+        color: tint,
+        metalness: 0.0,
+        roughness: 0.015,
+        transparent: true,
+        opacity: 0.055,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        envMapIntensity: 1.6,
+        ior: 1.5
+    });
+
+    // Усиливаем непрозрачность по краям (Френель) — стекло «читается»
+    mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <dithering_fragment>',
+            `#include <dithering_fragment>
+             vec3 _V = normalize( vViewPosition );
+             float _f = pow( 1.0 - abs( dot( normalize( vNormal ), _V ) ), 2.6 );
+             gl_FragColor.a = clamp( gl_FragColor.a + _f * 0.55, 0.0, 0.9 );
+             gl_FragColor.rgb += vec3( 0.55, 0.82, 0.95 ) * _f * 0.16;
+            `
+        );
+    };
+    return mat;
+}
+
+const glassMat = makeGlassMaterial();
+
+function addGlassPanel(w, h, pos, rot, mat) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.copy(pos);
+    if (rot) m.rotation.copy(rot);
+    m.renderOrder = 20;
+    aquarium.add(m);
+    return m;
+}
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const EU = (x, y, z) => new THREE.Euler(x, y, z);
+
+// Передняя / задняя
+addGlassPanel(WIDTH, HEIGHT, V3(0, HEIGHT / 2,  HD), null, glassMat);
+addGlassPanel(WIDTH, HEIGHT, V3(0, HEIGHT / 2, -HD), null, glassMat);
+// Левая / правая
+addGlassPanel(DEPTH, HEIGHT, V3(-HW, HEIGHT / 2, 0), EU(0,  Math.PI / 2, 0), glassMat);
+addGlassPanel(DEPTH, HEIGHT, V3( HW, HEIGHT / 2, 0), EU(0, -Math.PI / 2, 0), glassMat);
+// Дно
+addGlassPanel(WIDTH, DEPTH, V3(0, 0.02, 0), EU(-Math.PI / 2, 0, 0), glassMat);
+
+/* ==========================================================
+   7. ГРУНТ, КАМНИ, КОРЯГИ
+========================================================== */
+const sandMat = new THREE.MeshStandardMaterial({
+    color: 0x9a9070,
+    roughness: 1.0,
+    metalness: 0.0
+});
+const sand = new THREE.Mesh(
+    new THREE.BoxGeometry(WIDTH - 0.3, SAND_TOP, DEPTH - 0.3),
+    sandMat
+);
+sand.position.y = SAND_TOP / 2;
+sand.receiveShadow = true;
+aquarium.add(sand);
+
+// ---------- Камни ----------
+const rockMats = [
+    new THREE.MeshStandardMaterial({ color: 0x2b383b, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({ color: 0x40494a, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0x1d2828, roughness: 0.9  })
+];
+
+function deformGeometry(geo, amount, seed) {
+    const p = geo.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const n =
+            Math.sin(v.x * 3.1 + seed) *
+            Math.cos(v.y * 2.7 + seed * 1.3) *
+            Math.sin(v.z * 3.5 + seed * 0.7);
+        v.multiplyScalar(1 + n * amount);
+        p.setXYZ(i, v.x, v.y, v.z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+function createRock(x, y, z, s) {
+    const geo = deformGeometry(
+        new THREE.IcosahedronGeometry(1, 2),
+        0.22 + Math.random() * 0.16,
+        Math.random() * 10
+    );
+    const rock = new THREE.Mesh(
+        geo,
+        rockMats[(Math.random() * rockMats.length) | 0]
+    );
+    rock.position.set(x, y, z);
+    rock.scale.set(
+        s * (0.85 + Math.random() * 0.5),
+        s * (0.6  + Math.random() * 0.5),
+        s * (0.85 + Math.random() * 0.5)
+    );
+    rock.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    rock.castShadow = true;
+    rock.receiveShadow = true;
+    aquarium.add(rock);
+}
+
+for (let i = 0; i < 34; i++) {
+    createRock(
+        (Math.random() - 0.5) * (WIDTH - 2),
+        SAND_TOP + 0.02,
+        (Math.random() - 0.5) * (DEPTH - 1.6),
+        0.14 + Math.random() * 0.34
+    );
+}
+// Крупные валуны по бокам
+for (let i = 0; i < 8; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    createRock(
+        side * (5.5 + Math.random() * 2.5),
+        SAND_TOP + 0.1,
+        (Math.random() - 0.5) * 4.4,
+        0.55 + Math.random() * 0.8
+    );
+}
+
+// ---------- Корень / ветки ----------
+const woodMat = new THREE.MeshStandardMaterial({
+    color: 0x2a1a10,
+    roughness: 0.95,
+    metalness: 0.0
+});
+
+function createBranch(a, b, r0, r1) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const geo = new THREE.CylinderGeometry(r1, r0, len, 8, 1);
+    const branch = new THREE.Mesh(geo, woodMat);
+    branch.position.copy(a).add(b).multiplyScalar(0.5);
+    branch.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        dir.normalize()
+    );
+    branch.castShadow = true;
+    branch.receiveShadow = true;
+    aquarium.add(branch);
+    return branch;
+}
+
+createBranch(V3(-6.6, SAND_TOP, 0),    V3(-1.4, 4.0, 0),    0.55, 0.42);
+createBranch(V3(-3.4, 2.2, 0),         V3(-6.4, 4.8, -0.7), 0.28, 0.16);
+createBranch(V3(-2.2, 2.8, 0),         V3( 2.2, 4.8, -0.5), 0.36, 0.22);
+createBranch(V3( 0.2, 3.4, 0),         V3( 4.4, 5.3, 0.3),  0.26, 0.14);
+createBranch(V3( 2.4, 4.4, 0),         V3( 5.6, 6.4, 0.1),  0.18, 0.09);
+createBranch(V3(-4.8, 3.4, 0.4),       V3(-7.4, 5.6, 1.0),  0.20, 0.10);
+createBranch(V3( 1.2, 1.6, -0.3),      V3( 3.6, 2.9, -1.2), 0.30, 0.16);
+
+/* ==========================================================
+   8. РАСТЕНИЯ (ленточные листья + качание в шейдере)
+========================================================== */
+let plantCount = 0;
+
+function buildLeafGeometry(opts) {
+    const {
+        length   = 1.0,
+        width    = 0.14,
+        curve    = 0.22,
+        segments = 12,
+        colBase  = 0x0d3b22,
+        colTip   = 0x66d78c
+    } = opts;
+
+    const cB = new THREE.Color(colBase);
+    const cT = new THREE.Color(colTip);
+
+    const pos = [], nor = [], uv = [], col = [], idx = [];
+
+    for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const y = t * length;
+        const w = width * Math.pow(1 - t, 0.62) * (0.45 + 0.55 * Math.min(1, t * 9));
+        const zOff = curve * t * t * length;
+
+        for (let s = -1; s <= 1; s += 2) {
+            pos.push(s * w * 0.5, y, zOff);
+            nor.push(0, 0, 1);
+            uv.push((s + 1) * 0.5, t);
+            const c = cB.clone().lerp(cT, Math.pow(t, 0.75));
+            col.push(c.r, c.g, c.b);
+        }
+    }
+
+    for (let i = 0; i < segments; i++) {
+        const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
+        idx.push(a, c, b, b, c, d);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal",   new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("uv",       new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("color",    new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+}
+
+function makePlantMaterial(phase, sway) {
+    const mat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 0.78,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+    });
+
+    mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime  = timeU;
+        shader.uniforms.uPhase = { value: phase };
+        shader.uniforms.uSway  = { value: sway };
+
+        shader.vertexShader = `
+            uniform float uTime;
+            uniform float uPhase;
+            uniform float uSway;
+        ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+             float _h = max( transformed.y, 0.0 );
+             float _k = _h * _h * 0.017 * uSway;
+             transformed.x += sin( uTime * 1.15 + uPhase + _h * 0.7 ) * _k;
+             transformed.z += cos( uTime * 0.92 + uPhase * 1.6 + _h * 0.55 ) * _k * 0.75;
+            `
+        );
+    };
+    return mat;
+}
+
+function createPlantCluster(x, z, cfg) {
+    const {
+        leaves, lenMin, lenMax, width,
+        colBase, colTip, spread, tilt, sway
+    } = cfg;
+
+    const geos = [];
+
+    for (let i = 0; i < leaves; i++) {
+        const len = lenMin + Math.random() * (lenMax - lenMin);
+        const g = buildLeafGeometry({
+            length: len,
+            width: width * (0.72 + Math.random() * 0.6),
+            curve: 0.12 + Math.random() * 0.38,
+            segments: 10,
+            colBase, colTip
+        });
+
+        const ang  = (i / leaves) * Math.PI * 2 + Math.random() * 0.9;
+        const r    = spread * (0.15 + Math.random() * 0.85);
+        const tl   = tilt * (0.45 + Math.random() * 1.0);
+
+        const q = new THREE.Quaternion().setFromEuler(
+            new THREE.Euler(0, -ang, -tl, 'YXZ')
+        );
+        const m = new THREE.Matrix4().compose(
+            new THREE.Vector3(Math.cos(ang) * r, 0, Math.sin(ang) * r),
+            q,
+            new THREE.Vector3(1, 1, 1)
+        );
+        g.applyMatrix4(m);
+        geos.push(g);
+    }
+
+    const merged = BufferGeometryUtils.mergeGeometries(geos, false);
+    const mesh = new THREE.Mesh(merged, makePlantMaterial(Math.random() * 10, sway));
+    mesh.position.set(x, SAND_TOP, z);
+    mesh.rotation.y = Math.random() * Math.PI * 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    aquarium.add(mesh);
+    plantCount++;
+}
+
+// ---- Задний ряд: высокие зелёные ----
+for (let i = 0; i < 13; i++) {
+    createPlantCluster(
+        -7.6 + Math.random() * 15.2,
+        1.4 + Math.random() * 1.5,
+        {
+            leaves: 9 + (Math.random() * 7 | 0),
+            lenMin: 1.6, lenMax: 3.6, width: 0.19,
+            colBase: 0x0a3d24, colTip: 0x4fd48a,
+            spread: 0.30, tilt: 0.30, sway: 1.0
+        }
+    );
+}
+
+// ---- Средний план: средние ----
+for (let i = 0; i < 11; i++) {
+    createPlantCluster(
+        -7.0 + Math.random() * 14.0,
+        -0.6 + Math.random() * 2.4,
+        {
+            leaves: 8 + (Math.random() * 6 | 0),
+            lenMin: 1.0, lenMax: 2.2, width: 0.17,
+            colBase: 0x0d4a2c, colTip: 0x69dc95,
+            spread: 0.28, tilt: 0.42, sway: 1.15
+        }
+    );
+}
+
+// ---- Красные акценты ----
+for (let i = 0; i < 6; i++) {
+    createPlantCluster(
+        -6.4 + Math.random() * 12.8,
+        -1.2 + Math.random() * 3.0,
+        {
+            leaves: 7 + (Math.random() * 5 | 0),
+            lenMin: 0.8, lenMax: 1.9, width: 0.16,
+            colBase: 0x5c1f1c, colTip: 0xd8665a,
+            spread: 0.24, tilt: 0.50, sway: 1.2
+        }
+    );
+}
+
+// ---- Низкие кустики у переднего стекла ----
+for (let i = 0; i < 9; i++) {
+    createPlantCluster(
+        -7.8 + Math.random() * 15.6,
+        -2.6 + Math.random() * 1.2,
+        {
+            leaves: 6 + (Math.random() * 5 | 0),
+            lenMin: 0.5, lenMax: 1.2, width: 0.14,
+            colBase: 0x0b3a22, colTip: 0x3fbf74,
+            spread: 0.26, tilt: 0.65, sway: 1.35
+        }
+    );
+}
+
+// ---- Мох на коряге ----
+const mossMat = new THREE.MeshStandardMaterial({ color: 0x0e6b3c, roughness: 1.0 });
+const mossGeo = new THREE.SphereGeometry(1, 6, 5);
+const mossGroup = new THREE.Group();
+for (let i = 0; i < 150; i++) {
+    const m = new THREE.Mesh(mossGeo, mossMat);
+    m.position.set(
+        -3.0 + (Math.random() - 0.5) * 5.4,
+        1.6 + Math.random() * 2.6,
+        -0.4 + (Math.random() - 0.5) * 0.9
+    );
+    m.scale.setScalar(0.06 + Math.random() * 0.11);
+    m.castShadow = true;
+    mossGroup.add(m);
+}
+aquarium.add(mossGroup);
+
+/* ==========================================================
+   9. ВОДА: объём + анимированная поверхность + каустика
+========================================================== */
+// ---- 9.1 Объём воды ----
+const waterVolumeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0d7f99,
+    transparent: true,
+    opacity: 0.10,
+    roughness: 0.12,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    transmission: 0.0
+});
+const waterVolume = new THREE.Mesh(
+    new THREE.BoxGeometry(WIDTH - 0.35, WATER_TOP - 0.2, DEPTH - 0.35),
+    waterVolumeMat
+);
+waterVolume.position.y = 0.2 + (WATER_TOP - 0.2) / 2;
+waterVolume.renderOrder = 6;
+aquarium.add(waterVolume);
+
+// ---- 9.2 Поверхность воды ----
+const surfaceMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+        uTime:   timeU,
+        uDeep:   { value: new THREE.Color(0x0a5f78) },
+        uShallow:{ value: new THREE.Color(0x7fe4ff) },
+        uCamPos: { value: new THREE.Vector3() }
+    },
+    vertexShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+
+        float wave( vec2 p, float t ){
+            return sin( p.x * 1.6 + t * 1.15 ) * 0.055
+                 + sin( p.y * 2.1 - t * 0.95 ) * 0.042
+                 + sin( (p.x + p.y) * 1.35 + t * 1.7 ) * 0.028;
+        }
+
+        void main(){
+            vec3 p = position;
+            float h = wave( p.xy, uTime );
+            p.z += h;
+
+            float e = 0.35;
+            float hx = wave( p.xy + vec2(e, 0.0), uTime ) - h;
+            float hy = wave( p.xy + vec2(0.0, e), uTime ) - h;
+            vec3 n = normalize( vec3( -hx / e, -hy / e, 1.0 ) );
+            vNormalW = normalize( mat3( modelMatrix ) * n );
+
+            vec4 wp = modelMatrix * vec4( p, 1.0 );
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+    `,
+    fragmentShader: `
+        uniform vec3 uDeep, uShallow, uCamPos;
+        varying vec3 vWorldPos;
+        varying vec3 vNormalW;
+
+        void main(){
+            vec3 V = normalize( uCamPos - vWorldPos );
+            float fres = pow( 1.0 - max( dot( V, vNormalW ), 0.0 ), 3.0 );
+            vec3 col = mix( uDeep, uShallow, fres );
+
+            vec3 L = normalize( vec3( 0.15, 1.0, 0.45 ) );
+            vec3 H = normalize( L + V );
+            float spec = pow( max( dot( vNormalW, H ), 0.0 ), 110.0 );
+            col += vec3( 1.0 ) * spec * 0.85;
+
+            gl_FragColor = vec4( col, 0.24 + fres * 0.42 );
+        }
+    `
+});
+
+const waterSurface = new THREE.Mesh(
+    new THREE.PlaneGeometry(WIDTH - 0.35, DEPTH - 0.35, 64, 32),
+    surfaceMat
+);
+waterSurface.rotation.x = -Math.PI / 2;
+waterSurface.position.y = WATER_TOP;
+waterSurface.renderOrder = 7;
+aquarium.add(waterSurface);
+
+// ---- 9.3 Каустика на грунте ----
+const causticMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+        uTime:    timeU,
+        uColor:   { value: new THREE.Color(0x7ceaff) },
+        uOpacity: { value: 0.30 }
+    },
+    vertexShader: `
+        varying vec2 vUv;
+        void main(){
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+        }
+    `,
+    fragmentShader: `
+        uniform float uTime;
+        uniform vec3  uColor;
+        uniform float uOpacity;
+        varying vec2 vUv;
+
+        float caustic( vec2 uv, float t ){
+            vec2 p = mod( uv * 6.28318, 6.28318 ) - 250.0;
+            vec2 i = p;
+            float c = 1.0;
+            const float inten = 0.005;
+            for ( int n = 0; n < 3; n++ ){
+                float tt = t * ( 1.0 - ( 3.5 / float( n + 1 ) ) );
+                i = p + vec2(
+                    cos( tt - i.x ) + sin( tt + i.y ),
+                    sin( tt - i.y ) + cos( tt + i.x )
+                );
+                c += 1.0 / length( vec2(
+                    p.x / ( sin( i.x + tt ) / inten ),
+                    p.y / ( cos( i.y + tt ) / inten )
+                ) );
+            }
+            c /= 3.0;
+            c = 1.17 - pow( c, 1.4 );
+            return pow( abs( c ), 8.0 );
+        }
+
+        void main(){
+            float c = caustic( vUv, uTime * 0.32 );
+            c = clamp( c, 0.0, 1.0 );
+            gl_FragColor = vec4( uColor * c, c * uOpacity );
+        }
+    `
+});
+
+const caustics = new THREE.Mesh(
+    new THREE.PlaneGeometry(WIDTH - 0.6, DEPTH - 0.6),
+    causticMat
+);
+caustics.rotation.x = -Math.PI / 2;
+caustics.position.y = SAND_TOP + 0.012;
+caustics.renderOrder = 8;
+aquarium.add(caustics);
+
+/* ==========================================================
+   10. ФИЛЬТР И ТРУБКИ
+========================================================== */
+const filterMat = new THREE.MeshStandardMaterial({
+    color: 0x121b1e,
+    roughness: 0.5,
+    metalness: 0.6
+});
+const filter = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.4, 0.8), filterMat);
+filter.position.set(7.8, 5.0, -2.8);
+filter.castShadow = true;
+filter.receiveShadow = true;
+aquarium.add(filter);
+
+const pipeMat = new THREE.MeshStandardMaterial({
+    color: 0x0d1417,
+    roughness: 0.4,
+    metalness: 0.8
+});
+const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 12), pipeMat);
+pipe.position.set(7.4, 6.3, -2.6);
+aquarium.add(pipe);
+
+const pipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 12), pipeMat);
+pipe2.position.set(-8.2, 5.6, 2.4);
+aquarium.add(pipe2);
+
+/* ==========================================================
+   11. ПУЗЫРЬКИ (InstancedMesh)
+========================================================== */
+const BUBBLE_COUNT = 110;
+const bubbleGeo = new THREE.SphereGeometry(1, 8, 6);
+const bubbleMat = new THREE.MeshPhysicalMaterial({
+    color: 0xbdf4ff,
+    transparent: true,
+    opacity: 0.5,
+    roughness: 0.03,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    depthWrite: false,
+    envMapIntensity: 2.0
+});
+const bubbleMesh = new THREE.InstancedMesh(bubbleGeo, bubbleMat, BUBBLE_COUNT);
+bubbleMesh.frustumCulled = false;
+bubbleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+aquarium.add(bubbleMesh);
+
+const bubbleData = [];
+const dummy = new THREE.Object3D();
+
+function resetBubble(b, initial) {
+    b.x = 5.9 + (Math.random() - 0.5) * 0.9;
+    b.z = -2.6 + Math.random() * 5.2;
+    b.y = initial ? (0.6 + Math.random() * (WATER_TOP - 1.5)) : 0.6;
+    b.s = 0.025 + Math.random() * 0.075;
+    b.speed = 0.5 + Math.random() * 1.4;
+    b.ph = Math.random() * 10;
+}
+
+for (let i = 0; i < BUBBLE_COUNT; i++) {
+    const b = {};
+    resetBubble(b, true);
+    bubbleData.push(b);
+}
+
+/* ==========================================================
+   12. РЫБЫ — генерация геометрии
+========================================================== */
+function addColorAttr(geo, r = 1, g = 1, b = 1) {
+    const n = geo.attributes.position.count;
+    const arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+        arr[i * 3] = r; arr[i * 3 + 1] = g; arr[i * 3 + 2] = b;
+    }
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(arr, 3));
+    return geo;
+}
+
+/** Тело рыбы: деформированная сфера с профилем и цветовым градиентом */
+function buildBody(L, H, W, colorFn) {
+    const geo = new THREE.SphereGeometry(1, 26, 18);
+    const p = geo.attributes.position;
+    const v = new THREE.Vector3();
+    const cols = new Float32Array(p.count * 3);
+
+    for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const t = v.x;                                   // -1 хвост … +1 голова
+        const rad = Math.pow(Math.max(0, 1 - t * t), 0.55);
+        const tailShrink = 0.20 + 0.80 * THREE.MathUtils.smoothstep(t, -1.0, -0.15);
+        const r = rad * tailShrink;
+
+        const belly = 1 + 0.20 * Math.max(0, -v.y) * (1 - Math.abs(t));
+
+        const nx = t * L;
+        const ny = v.y * H * r * belly;
+        const nz = v.z * W * r;
+
+        p.setXYZ(i, nx, ny, nz);
+
+        const c = colorFn(nx, ny, nz, t);
+        cols[i * 3]     = c.r;
+        cols[i * 3 + 1] = c.g;
+        cols[i * 3 + 2] = c.b;
+    }
+
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/** Хвостовой плавник (в плоскости XY, растёт в -X) */
+function tailFinGeo(s) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(-0.28 * s, 0.32 * s, -0.62 * s, 0.68 * s, -0.98 * s, 0.84 * s);
+    sh.quadraticCurveTo(-0.64 * s, 0.30 * s, -0.58 * s, 0.03 * s);
+    sh.quadraticCurveTo(-0.64 * s, -0.30 * s, -0.98 * s, -0.82 * s);
+    sh.bezierCurveTo(-0.62 * s, -0.66 * s, -0.28 * s, -0.30 * s, 0, 0);
+    return new THREE.ShapeGeometry(sh, 12);
+}
+
+/** Спинной / анальный плавник */
+function ridgeFinGeo(s, flip) {
+    const sh = new THREE.Shape();
+    const k = flip ? -1 : 1;
+    sh.moveTo(-0.45 * s, 0);
+    sh.bezierCurveTo(-0.24 * s, 0.55 * s * k, 0.26 * s, 0.50 * s * k, 0.48 * s, 0.05 * s * k);
+    sh.lineTo(-0.45 * s, 0);
+    return new THREE.ShapeGeometry(sh, 8);
+}
+
+/** Грудной плавник (лепесток) */
+function pectoralGeo(s) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(-0.18 * s, 0.22 * s, -0.42 * s, 0.16 * s, -0.50 * s, 0);
+    sh.bezierCurveTo(-0.42 * s, -0.16 * s, -0.18 * s, -0.22 * s, 0, 0);
+    return new THREE.ShapeGeometry(sh, 8);
+}
+
+/**
+ * Собирает цельную геометрию рыбы с тремя группами материалов:
+ *   0 — тело, 1 — плавники, 2 — глаза
+ */
+function buildFishGeometry(opts) {
+    const {
+        L = 0.50, H = 0.24, W = 0.10,
+        tailScale = 0.80,
+        bodyColor = 0xff6633,
+        bellyColor = 0xffe0c2,
+        backColor = null,
+        colorFn = null
+    } = opts;
+
+    const cBelly = new THREE.Color(bellyColor);
+    const cBack  = new THREE.Color(backColor || bodyColor);
+
+    const baseFn = colorFn || ((x, y) => {
+        const t = THREE.MathUtils.smoothstep(y, -H * 0.9, H * 0.9);
+        return cBelly.clone().lerp(cBack, t);
+    });
+
+    // --- Тело ---
+    const body = buildBody(L, H, W, baseFn);
+
+    // --- Плавники ---
+    const finGeos = [];
+
+    // хвост
+    const tail = tailFinGeo(L * tailScale);
+    tail.translate(-L * 0.94, 0, 0);
+    finGeos.push(tail);
+
+    // спинной
+    const dorsal = ridgeFinGeo(L * 0.55, false);
+    dorsal.translate(-L * 0.05, H * 0.82, 0);
+    finGeos.push(dorsal);
+
+    // анальный
+    const anal = ridgeFinGeo(L * 0.42, true);
+    anal.translate(-L * 0.12, -H * 0.80, 0);
+    finGeos.push(anal);
+
+    // грудные (по бокам, в горизонтальной плоскости)
+    for (const side of [-1, 1]) {
+        const pec = pectoralGeo(L * 0.42);
+        pec.rotateX(-Math.PI / 2);
+        pec.rotateY(side * 0.45);
+        pec.translate(L * 0.18, -H * 0.12, side * W * 0.72);
+        finGeos.push(pec);
+    }
+
+    const fins = BufferGeometryUtils.mergeGeometries(
+        finGeos.map(g => addColorAttr(g, 1, 1, 1)),
+        false
+    );
+
+    // --- Глаза ---
+    const eyeR = 0.052;
+    const eyeGeos = [];
+    for (const side of [-1, 1]) {
+        const e = new THREE.SphereGeometry(eyeR, 10, 8);
+        e.translate(L * 0.60, H * 0.34, side * W * 0.78);
+        eyeGeos.push(addColorAttr(e, 1, 1, 1));
+    }
+    const eyes = BufferGeometryUtils.mergeGeometries(eyeGeos, false);
+
+    // --- Финальная сборка с группами ---
+    const merged = BufferGeometryUtils.mergeGeometries([body, fins, eyes], true);
+    return merged;
+}
+
+/* ---------- Шейдер «изгиба» тела рыбы ---------- */
+function applyFishWiggle(mat, u) {
+    mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime  = u.uTime;
+        shader.uniforms.uPhase = u.uPhase;
+        shader.uniforms.uFreq  = u.uFreq;
+        shader.uniforms.uAmp   = u.uAmp;
+        shader.uniforms.uHead  = u.uHead;
+        shader.uniforms.uSpan  = u.uSpan;
+
+        shader.vertexShader = `
+            uniform float uTime;
+            uniform float uPhase;
+            uniform float uFreq;
+            uniform float uAmp;
+            uniform float uHead;
+            uniform float uSpan;
+        ` + shader.vertexShader;
+
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+             float _t = clamp( ( uHead - transformed.x ) / uSpan, 0.0, 1.6 );
+             float _a = _t * _t;
+             transformed.z += sin( uTime * uFreq + uPhase + _t * 2.6 ) * _a * uAmp;
+            `
+        );
+    };
+    return mat;
+}
+
+/* ==========================================================
+   13. СОЗДАНИЕ РЫБ
+========================================================== */
+let fishCount = 0;
+const fishes = [];
+
+function spawnFish(cfg) {
+    const {
+        L = 0.50, H = 0.24, W = 0.10,
+        scale = 1.0,
+        bodyColor = 0xff6633,
+        bellyColor = 0xffe4cc,
+        backColor = null,
+        colorFn = null,
+        finColor = null,
+        iridescent = false
+    } = cfg;
+
+    const geo = buildFishGeometry({
+        L, H, W, bodyColor, bellyColor, backColor, colorFn,
+        tailScale: 0.82
+    });
+
+    // --- материалы ---
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 0.26,
+        metalness: 0.22,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.15,
+        sheen: 0.4,
+        sheenColor: new THREE.Color(0xa8e8ff),
+        sheenRoughness: 0.5,
+        iridescence: iridescent ? 0.45 : 0.0,
+        iridescenceIOR: 1.35,
+        envMapIntensity: 1.2
+    });
+
+    const finMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(finColor ?? bodyColor).lerp(new THREE.Color(0xffffff), 0.35),
+        vertexColors: true,
+        roughness: 0.38,
+        metalness: 0.0,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        clearcoat: 0.5,
+        sheen: 0.6,
+        sheenColor: new THREE.Color(0xffffff)
+    });
+
+    const eyeMat = new THREE.MeshPhysicalMaterial({
+        color: 0x05070a,
+        vertexColors: true,
+        roughness: 0.04,
+        metalness: 0.15,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        envMapIntensity: 2.4
+    });
+
+    // --- общие uniform'ы для изгиба ---
+    const u = {
+        uTime:  timeU,
+        uPhase: { value: Math.random() * Math.PI * 2 },
+        uFreq:  { value: 6.5 + Math.random() * 4.0 },
+        uAmp:   { value: (0.055 + Math.random() * 0.03) * scale },
+        uHead:  { value: L },
+        uSpan:  { value: 2 * L }
+    };
+    applyFishWiggle(bodyMat, u);
+    applyFishWiggle(finMat, u);
+
+    const mesh = new THREE.Mesh(geo, [bodyMat, finMat, eyeMat]);
+    mesh.scale.setScalar(scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = false;
+    aquarium.add(mesh);
+
+    // --- параметры движения ---
+    const rx = 2.4 + Math.random() * 4.4;
+    const rz = 0.9 + Math.random() * 1.6;
+    const cx = (Math.random() - 0.5) * 2 * Math.max(0.5, BX - rx);
+    const cz = (Math.random() - 0.5) * 2 * Math.max(0.3, BZ - rz);
+
+    fishes.push({
+        obj: mesh,
+        uniforms: u,
+        a: Math.random() * Math.PI * 2,
+        speed: (0.28 + Math.random() * 0.55) * (Math.random() > 0.5 ? 1 : -1),
+        cx, cz, rx, rz,
+        cy: BY0 + Math.random() * (BY1 - BY0),
+        bobA: 0.15 + Math.random() * 0.35,
+        bobF: 0.5 + Math.random() * 0.9,
+        bobP: Math.random() * Math.PI * 2,
+        yaw: 0,
+        prevYaw: 0,
+        bank: 0
+    });
+
+    fishCount++;
+    return mesh;
+}
+
+/* ---------- 13.1 Тропические рыбы ---------- */
+const tropicalPalettes = [
+    { body: 0xff5a2b, belly: 0xffd9b0, fin: 0xff8a4d },
+    { body: 0xffb020, belly: 0xfff0c0, fin: 0xffd060 },
+    { body: 0x22a7ff, belly: 0xd6f0ff, fin: 0x6ecbff },
+    { body: 0xff3d7f, belly: 0xffd5e6, fin: 0xff7aa8 },
+    { body: 0x8be04a, belly: 0xf0ffd0, fin: 0xb8f080 },
+    { body: 0xf5e04a, belly: 0xfffbd6, fin: 0xffef8a },
+    { body: 0xff7a18, belly: 0xffe6c0, fin: 0xffab52 },
+    { body: 0x5de0d0, belly: 0xdcfffb, fin: 0x9ff0e6 },
+    { body: 0xb45cff, belly: 0xecd8ff, fin: 0xd09bff }
+];
+
+for (let i = 0; i < 22; i++) {
+    const pal = tropicalPalettes[(Math.random() * tropicalPalettes.length) | 0];
+    spawnFish({
+        L: 0.42 + Math.random() * 0.24,
+        H: 0.22 + Math.random() * 0.16,
+        W: 0.09 + Math.random() * 0.04,
+        scale: 0.65 + Math.random() * 0.75,
+        bodyColor: pal.body,
+        bellyColor: pal.belly,
+        finColor: pal.fin,
+        iridescent: Math.random() > 0.45
+    });
+}
+
+/* ---------- 13.2 Неоны (полосатая окраска через vertex colors) ---------- */
+function neonColorFn(x, y, z, t) {
+    const c = new THREE.Color(0xdff3ff);        // серебристо-голубой
+    // яркая голубая полоса вдоль тела
+    const stripe = 1.0 - THREE.MathUtils.smoothstep(Math.abs(y), 0.01, 0.075);
+    const inSpan = THREE.MathUtils.smoothstep(t, -0.85, -0.5) *
+                   (1.0 - THREE.MathUtils.smoothstep(t, 0.45, 0.85));
+    c.lerp(new THREE.Color(0x18b6ff), stripe * inSpan * 0.95);
+    // красная зона у хвоста снизу
+    const redZone = (1.0 - THREE.MathUtils.smoothstep(t, -0.75, -0.25)) *
+                    THREE.MathUtils.smoothstep(-y, 0.0, 0.09);
+    c.lerp(new THREE.Color(0xff2a3d), redZone * 0.9);
+    return c;
+}
+
+for (let i = 0; i < 18; i++) {
+    spawnFish({
+        L: 0.30 + Math.random() * 0.10,
+        H: 0.09 + Math.random() * 0.035,
+        W: 0.055 + Math.random() * 0.02,
+        scale: 0.7 + Math.random() * 0.6,
+        bodyColor: 0x9fd9ff,
+        bellyColor: 0xeaf8ff,
+        finColor: 0xcfeaff,
+        colorFn: neonColorFn,
+        iridescent: true
+    });
+}
+
+/* ---------- 13.3 Крупные «золотые» рыбы ---------- */
+for (let i = 0; i < 5; i++) {
+    spawnFish({
+        L: 0.62 + Math.random() * 0.16,
+        H: 0.36 + Math.random() * 0.10,
+        W: 0.14 + Math.random() * 0.04,
+        scale: 1.0 + Math.random() * 0.55,
+        bodyColor: 0xff8c1a,
+        bellyColor: 0xfff2d0,
+        backColor: 0xff5a00,
+        finColor: 0xffc470,
+        iridescent: true
+    });
+}
+
+/* ==========================================================
+   14. АНИМАЦИЯ
+========================================================== */
+function updateFish(f, dt, time) {
+    f.a += f.speed * dt * 0.55;
+
+    const x = f.cx + Math.cos(f.a) * f.rx;
+    const z = f.cz + Math.sin(f.a) * f.rz;
+    const y = f.cy + Math.sin(time * f.bobF + f.bobP) * f.bobA;
+
+    f.obj.position.set(x, y, z);
+
+    // направление движения
+    const dx = -Math.sin(f.a) * f.rx * Math.sign(f.speed || 1);
+    const dz =  Math.cos(f.a) * f.rz * Math.sign(f.speed || 1);
+    const targetYaw = Math.atan2(-dz, dx);
+
+    // плавный поворот
+    let delta = targetYaw - f.yaw;
+    while (delta >  Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    f.yaw += delta * Math.min(1, dt * 4.0);
+
+    f.obj.rotation.y = f.yaw;
+
+    // крен на повороте
+    const turnRate = delta * 6.0;
+    f.bank += ((-turnRate * 0.12) - f.bank) * Math.min(1, dt * 3.0);
+    f.obj.rotation.z = THREE.MathUtils.clamp(f.bank, -0.45, 0.45);
+}
+
+function updateBubbles(dt, time) {
+    for (let i = 0; i < BUBBLE_COUNT; i++) {
+        const b = bubbleData[i];
+        b.y += b.speed * dt * 1.15;
+
+        if (b.y > WATER_TOP - 0.35) {
+            resetBubble(b, false);
+        }
+
+        const wob = Math.sin(time * 2.1 + b.ph) * 0.055;
+        dummy.position.set(b.x + wob, b.y, b.z + Math.cos(time * 1.6 + b.ph) * 0.04);
+        dummy.scale.setScalar(b.s * (1.0 + (b.y - 0.6) * 0.05));
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        bubbleMesh.setMatrixAt(i, dummy.matrix);
+    }
+    bubbleMesh.instanceMatrix.needsUpdate = true;
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
+    timeU.value = elapsed;
+
+    // рыбы
+    for (let i = 0; i < fishes.length; i++) {
+        updateFish(fishes[i], dt, elapsed);
+    }
+
+    // пузырьки
+    updateBubbles(dt, elapsed);
+
+    // камера в шейдере воды
+    surfaceMat.uniforms.uCamPos.value.copy(camera.position);
+
+    // пульсация внутреннего света
+    blueLight.intensity  = 55 + Math.sin(elapsed * 0.7) * 9;
+    greenLight.intensity = 34 + Math.sin(elapsed * 0.9 + 2.0) * 7;
+    warmLight.intensity  = 20 + Math.sin(elapsed * 1.3 + 1.1) * 4;
+
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+/* ==========================================================
+   15. RESIZE / СТАРТ
+========================================================== */
+window.addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+
+document.getElementById("fishCount").textContent   = fishCount;
+document.getElementById("plantCount").textContent  = plantCount;
+document.getElementById("bubbleCount").textContent = BUBBLE_COUNT;
+
+animate();
+
+setTimeout(() => {
+    loading.style.opacity = "0";
+    setTimeout(() => loading.remove(), 600);
+}, 800);
+
+} catch (err) {
+    console.error(err);
+    errorBox.style.display = "block";
+    errorBox.innerHTML =
+        "<b>Не удалось запустить 3D-аквариум.</b><br><br>" +
+        String(err && err.message ? err.message : err) +
+        "<br><br>Проверьте подключение к интернету: Three.js загружается с CDN.";
+}
+</script>
+</body>
+</html>
